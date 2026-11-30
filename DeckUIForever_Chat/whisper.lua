@@ -261,7 +261,8 @@ end
 local function ClassColor(guid)
     if type(guid) ~= "string" or Secret(guid) or not GetPlayerInfoByGUID then return nil end
     local ok, _, class = pcall(GetPlayerInfoByGUID, guid)
-    return ok and class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] or nil
+    if not ok or Secret(class) then return nil end   -- a secret cannot be a table's key
+    return class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] or nil
 end
 
 local function Talk(key, name, title, bn)

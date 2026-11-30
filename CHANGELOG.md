@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.6.1
+
+- Group: "Missing buffs on the rows, to click" (Group page, needs our
+  party list and a reload). Right after each row's heal icons, before the
+  debuffs, a round icon per buff you can cast that this member lacks; a
+  click casts it on them. The row no longer shows the buffs you have cast
+  in this mode - what is missing is what you need to see. Buffs that last
+  under 30 minutes (Shadow Protection, Thorns) are left out.
+- Removed: the buff window and its page "Missing buffs". Its switch is the
+  one above; whoever had the window on without our party list is told
+  once in the chat.
+- Enemy list: "What each enemy casts" (Enemies and bosses, on). While an
+  enemy of the list casts or channels, its row fills in orange and the
+  spell stands with its icon at the right of the name; grey means the
+  cast cannot be interrupted.
+- Fixed: dragging a spell off one of our action bars cast it, and the
+  slot kept its gold glow afterwards. Our bars follow the game's "Lock
+  Action Bars" now: locked, hold Shift to drag; unlocked, a mouse click
+  acts on release, so a drag casts nothing.
+- Fixed: an error at login in the raid frames' layout ("Attempt to access
+  forbidden object", raid.lua) that stopped the layout half way.
+- Fixed: an error when targeting an enemy player in a battleground (the
+  target's big name; the game keeps the class secret there).
+- Fixed: the navigation target lay over a battleground's score at the top
+  of the screen; it hangs below the score while that shows.
+- Fixed: the dispel colour on a raid tile stood as a box with fat sides
+  inside the tile; it is a thin frame along the tile's edge now.
+
 ## 1.6.0
 
 Two windows less: the party list is the healer's window now, and the

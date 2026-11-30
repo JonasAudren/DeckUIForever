@@ -31,7 +31,6 @@ local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local GOLD = { 0.9, 0.75, 0.2 }
 local partyAuras = {}   -- every row's aura container, re-anchored by the layout
 local AuraPoint         -- below
-
 -- between two rows: wider while the pets have a line under their owners
 -- (partyheal.lua). Asked at run time only.
 local function RowGap()
@@ -269,10 +268,16 @@ local function BuildRow(self, unit)
         -- with the heals on the rows: every buff on the member instead of
         -- yours alone (hotAllBuffs, the HoT window's switch; read here, so /reload)
         local allBuffs = ns.PartyHealOn() and DeckUIForeverOrbsDB.hotAllBuffs and true or false
+        -- with the missing buffs on the rows (buffcheck.lua, owner 2026-11-27):
+        -- the buffs you cast are not shown, the ones that lack are - as
+        -- buttons before these icons, so the line is the four debuffs alone
+        local missing = ns.BuffCheckOn and ns.BuffCheckOn() or false
         if allBuffs then
             count = 14
-            auras:SetFlowLayoutMaximumLineSize(count * (size + 2))
+        elseif missing then
+            count = 4
         end
+        if count ~= 8 then auras:SetFlowLayoutMaximumLineSize(count * (size + 2)) end
         auras:SetSize(count * (size + 2), size)
         auras.deckRow = self
         partyAuras[#partyAuras + 1] = auras
@@ -282,9 +287,13 @@ local function BuildRow(self, unit)
         auras.showCount = true
         auras.PostCreateButton = StyleAura
         -- every debuff first, dispellable ones with a coloured border;
-        -- then the buffs you cast (heals over time, shields)
+        -- then the buffs you cast (heals over time, shields) - or, with
+        -- the missing buffs on the rows, no buffs at all unless every
+        -- buff was asked for
         auras:AddGroup("HARMFUL", { maxFrameCount = 4, showDebuffBorder = true })
-        if ns.PartyHealOn() and ns.PartyHealIDs then
+        if missing and not allBuffs then
+            -- buffcheck.lua's buttons stand where the buffs were
+        elseif ns.PartyHealOn() and ns.PartyHealIDs then
             -- the HoTs have their slots (partyheal.lua): not twice
             auras:AddGroup(allBuffs and "HELPFUL" or "HELPFUL|PLAYER",
                 { maxFrameCount = allBuffs and 10 or 4,
@@ -297,6 +306,8 @@ local function BuildRow(self, unit)
     end
     -- HoTs, heals and cures to click, after the row (option partyHeal)
     if ns.PartyHealOn() and ns.PartyHealRow then ns.PartyHealRow(self) end
+    -- the buffs of yours this member lacks, to click, between the heal slots and the debuffs (option buffCheck)
+    if ns.BuffCheckRow then ns.BuffCheckRow(self) end
 end
 
 oUF:RegisterStyle("DeckOrbsParty", BuildRow)
@@ -318,12 +329,24 @@ function AuraPoint(auras, across)
     -- the heal slots come first (partyheal.lua): the auras after or under them
     local dx, dy = 0, 0
     if ns.PartyHealOn() and ns.PartyHealAuraOffset then dx, dy = ns.PartyHealAuraOffset(across) end
+    -- then the missing buffs (buffcheck.lua), and the auras after those
+    local buffs = ns.BuffCheckWidth and ns.BuffCheckWidth() or 0
     auras:ClearAllPoints()
     if across then
-        auras:SetPoint("TOPLEFT", auras.deckRow, "BOTTOMLEFT", 0, -3 - dy)
+        auras:SetPoint("TOPLEFT", auras.deckRow, "BOTTOMLEFT", buffs, -3 - dy)
     else
-        auras:SetPoint("LEFT", auras.deckRow, "RIGHT", 4 + dx, 0)
+        auras:SetPoint("LEFT", auras.deckRow, "RIGHT", 4 + dx + buffs, 0)
     end
+end
+
+-- for buffcheck.lua: where its buttons start, right after the heal slots -
+-- the point of a button on the row, the row's point it hangs on, and the
+-- offsets. The aura icons step aside by ns.BuffCheckWidth (AuraPoint).
+function ns.PartyBuffStart(across)
+    local dx, dy = 0, 0
+    if ns.PartyHealOn() and ns.PartyHealAuraOffset then dx, dy = ns.PartyHealAuraOffset(across) end
+    if across then return "TOPLEFT", "BOTTOMLEFT", 0, -3 - dy end
+    return "LEFT", "RIGHT", 4 + dx, 0
 end
 
 -------------------------------------------------------------------
@@ -404,6 +427,7 @@ function ns.ApplyPartyLayout()
         ns.partyHolder:SetSize(W, 5 * H + 4 * RowGap())
     end
     for _, auras in ipairs(partyAuras) do AuraPoint(auras, across) end
+    if ns.BuffCheckLayout then ns.BuffCheckLayout() end
     ns.OutOfCombat("partyLayout", function()
         -- one re-layout, not three: the last change, made after _ignore is
         -- cleared, is the one that runs it

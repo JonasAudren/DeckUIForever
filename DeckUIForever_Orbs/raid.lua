@@ -125,10 +125,39 @@ end
 
 -- the dispel frame: an aura button the size of the tile, icon invisible,
 -- its border coloured by the engine
+-- The engine's border is the art of a square icon's frame: stretched over
+-- a tile it stood as a blue box well inside the tile, with fat sides
+-- (owner's screenshot 2026-11-27). So the frame is four thin strips along
+-- the button's edges, each a dispel texture of its own - a thin strip of
+-- that art reads as the plain colour, as the buff bar's dispel strip does
+-- (buffs.lua's ns.DispelStrip). They hang on the button, so they follow
+-- its size.
+local DISPEL_EDGE = 2
+local DISPEL_EDGES = {
+    { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+    { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" },
+}
 local function StyleDispelButton(element, button)
     if button.Icon then button.Icon:SetAlpha(0) end
     local owner = element.__owner
     owner.DeckDispelButtons[#owner.DeckDispelButtons + 1] = button
+    local style = Enum.CustomAuraButtonDispelTypeTextureStyle
+    if not (button.Border and button.AddDispelTypeTexture and style) then return end
+    for i, p in ipairs(DISPEL_EDGES) do
+        local edge = button.Border   -- the first strip is the border oUF made
+        if i > 1 then
+            edge = button:CreateTexture(nil, "OVERLAY")
+            local ok = pcall(button.AddDispelTypeTexture, button, edge, {
+                style = style.Border, showWhenHarmful = true,
+                customDispelColorMap = owner.colors and owner.colors.dispel,
+            })
+            if not ok then edge:Hide() end
+        end
+        edge:ClearAllPoints()
+        edge:SetPoint(p[1])
+        edge:SetPoint(p[2])
+        if p[3] then edge:SetHeight(DISPEL_EDGE) else edge:SetWidth(DISPEL_EDGE) end
+    end
 end
 
 -- colours, texts and toggles: anything that can change without a reload
@@ -162,7 +191,12 @@ end
 local function SizeTile(self)
     local w, h = Size()
     self:SetSize(w, h)
-    for _, b in ipairs(self.DeckDispelButtons) do b:SetSize(w - 2, h - 2) end
+    -- the engine's aura buttons: one of them can be forbidden to us (owner's
+    -- error 2026-11-27, "Attempt to access forbidden object" at login - it
+    -- stopped the whole layout). Such a button keeps the size it has.
+    for _, b in ipairs(self.DeckDispelButtons) do
+        if not (b.IsForbidden and b:IsForbidden()) then pcall(b.SetSize, b, w - 2, h - 2) end
+    end
     if self.DeckDispel then self.DeckDispel:SetSize(w - 2, h - 2) end
 end
 

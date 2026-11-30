@@ -61,7 +61,7 @@ close:SetPoint("TOPRIGHT", 2, 2)
 -- frames", the Overview "Modules", the Units group "Frames".
 D.PAGE_GROUPS = {
     { title = "General",   pages = { "General", "Profiles", "Devices", "Screen", "Targets", "Windows", "Console" } },
-    { title = "Frames",    pages = { "Orbs", "FramePlayer", "FrameTarget", "FrameToT", "BuffBar", "Enemies", "BuffCheck", "DeckHeal", "Group", "Raid", "Combat" } },
+    { title = "Frames",    pages = { "Orbs", "FramePlayer", "FrameTarget", "FrameToT", "BuffBar", "Enemies", "DeckHeal", "Group", "Raid", "Combat" } },
     { title = "Actions",   pages = { "Bars", "Pad", "Spec", "Cross", "CrossController" } },
     { title = "World",     pages = { "Quests", "Questing", "Map", "MapWorld", "Nav" } },
     { title = "Inventory", pages = { "Bags", "Loot" } },
@@ -71,7 +71,7 @@ D.PAGE_GROUPS = {
 D.PAGE_NAMES = {
     Orbs = "Unit frames", Cross = "Cross hotbar", Spec = "Talent groups",
     Nav = "Navigation", Map = "Maps", Week = "Week overview", Bars = "Action bars", Pad = "Controller bar",
-    BuffCheck = "Missing buffs", FramePlayer = "Player", FrameTarget = "Target", FrameToT = "Target of target",
+    FramePlayer = "Player", FrameTarget = "Target", FrameToT = "Target of target",
     BuffBar = "Buff bar", Enemies = "Enemies and bosses", CrossController = "Controller",
     MapWorld = "World map",
 }
@@ -82,7 +82,7 @@ D.PAGE_NAMES = {
 -- the module, so a module that is off shows only its stand-in.
 D.PAGE_PARENT = {
     FramePlayer = "Orbs", FrameTarget = "Orbs", FrameToT = "Orbs", DeckHeal = "Orbs",
-    BuffBar = "Orbs", Enemies = "Orbs", BuffCheck = "Orbs",
+    BuffBar = "Orbs", Enemies = "Orbs",
     CrossController = "Cross",
     MapWorld = "Map",
 }
@@ -352,7 +352,6 @@ D.PAGE_FRAMES = {
     Orbs    = { "EXP bar", "Cast bar" },
     FramePlayer = { "Player", "Player (FF)" },
     FrameTarget = { "Target", "Target (FF)" },
-    BuffCheck = { "Buff check" },
     DeckHeal = { "Deck Heal" },
     BuffBar = { "Buffs" },
     Enemies = { "Focus", "Focus (FF)", "Boss frames", "Boss frames (FF)", "Enemy list" },
@@ -383,7 +382,10 @@ local LOOT_KEYS = { autoSellJunk = true, autoRepair = true, repairGuild = true, 
                     restock = true, mailHelper = true, ahScan = true, ahStyle = true, ahLoot = true, junkGuard = true, ahWatchDock = true }
 -- the heal icons on the party list keep the HoT window's keys (hot*): the Group page's to reset
 local function HotKey(k) return k:find("^hot") ~= nil end
-local function GroupKey(k) return k == "showParty" or k == "groupStyle" or k:find("^party") ~= nil or HotKey(k) end
+-- so do the missing buffs on the rows (buffCheck*, the buff window's keys)
+local function GroupKey(k)
+    return k == "showParty" or k == "groupStyle" or k:find("^party") ~= nil or HotKey(k) or k:find("^buffCheck") ~= nil
+end
 local function RaidKey(k) return k == "showRaid" or k:find("^raid") ~= nil end
 local function DotKey(k) return k:find("^dot") ~= nil end
 local function PadHealKey(k) return k:find("^padHeal") ~= nil end
@@ -393,7 +395,7 @@ local function TargetKey(k) return k:find("^target") ~= nil end
 local function ToTKey(k) return k:find("^tot") ~= nil end
 -- the buff bar's keys: buffBar* plus the sizes and counts (buffMaxDuration stays the Orbs page's)
 local BUFFBAR_KEYS = { buffSize = true, buffPerRow = true, buffRows = true, buffDebuffMax = true }
-local ENEMY_KEYS = { enemyList = true, showFocus = true, showBoss = true, bossStyle = true }
+local ENEMY_KEYS = { enemyList = true, enemyCasts = true,showFocus = true, showBoss = true, bossStyle = true }
 local function BuffBarKey(k) return BUFFBAR_KEYS[k] == true or k:find("^buffBar") ~= nil end
 -- your debuffs on the enemy list keep the debuff window's keys (dot*) beside their own (enemyDots*)
 local function EnemyKey(k) return ENEMY_KEYS[k] == true or DotKey(k) or k:find("^enemyDots") ~= nil end
@@ -415,7 +417,6 @@ D.PAGE_RESET = {
     FramePlayer = { db = "DeckUIForeverOrbsDB", match = PlayerKey },
     FrameTarget = { db = "DeckUIForeverOrbsDB", match = TargetKey },
     FrameToT    = { db = "DeckUIForeverOrbsDB", match = ToTKey },
-    BuffCheck = { db = "DeckUIForeverOrbsDB", match = BuffCheckKey },
     DeckHeal = { db = "DeckUIForeverOrbsDB", match = PadHealKey },
     Group   = { db = "DeckUIForeverOrbsDB", match = GroupKey },
     Raid    = { db = "DeckUIForeverOrbsDB", match = RaidKey },
@@ -1112,7 +1113,7 @@ local PRESETS = {
         -- the party list as the healer's window (partyheal.lua) since 2026-11-26;
         -- before, this button switched the HoT window on
         orbs = { showParty = true, partyHeal = true, hotPets = true, hotStranger = true, buffCheck = true },
-        orbsText = "On the \"Group\" page: our party list in place of Blizzard's, with your HoTs, heals, cures and resurrection as icons to click on every row, pets under their owners and a line for a target outside the group. On \"Missing buffs\": the buff window.",
+        orbsText = "On the \"Group\" page: our party list in place of Blizzard's, with your HoTs, heals, cures and resurrection as icons to click on every row, pets under their owners and a line for a target outside the group, and the buffs of yours a member lacks, to click.",
         deckOrbs = { padHeal = true },
         deckText = "On this Steam Deck also Deck Heal: hold L, pick a friend with the D-pad, heal with A, X, Y, B.",
     },

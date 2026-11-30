@@ -168,6 +168,16 @@ end
 local function Nop() end
 local PUSH_MIN = 0.18
 
+-- A drag that picks the action up swallows the slot's OnMouseUp, so the
+-- gold pushed glow stayed on the slot it was dragged from. The game's
+-- GLOBAL_MOUSE_UP comes for every release, whatever lies under the cursor.
+local styled = {}
+local mouseUp = CreateFrame("Frame")
+pcall(mouseUp.RegisterEvent, mouseUp, "GLOBAL_MOUSE_UP")
+mouseUp:SetScript("OnEvent", function()
+    for i = 1, #styled do styled[i].DeckPushed:Hide() end
+end)
+
 local function Style(b)
     local mask = b:CreateMaskTexture()
     mask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -236,6 +246,8 @@ local function Style(b)
     b:HookScript("OnLeave", function(self) self.DeckHover:Hide() end)
     b:HookScript("OnMouseDown", function(self) self.DeckPushed:Show() end)
     b:HookScript("OnMouseUp", function(self) self.DeckPushed:Hide() end)
+    b:HookScript("OnHide", function(self) self.DeckPushed:Hide() end)
+    styled[#styled + 1] = b
     hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
 
     if b.cooldown then
@@ -408,6 +420,26 @@ end
 
 local pending = false
 
+-- Blizzard's "Lock Action Bars" for our slots. LibActionButton leaves both
+-- attributes to its host: without them a slot could always be dragged and a
+-- mouse press cast its spell before the drag began (CurseForge comment,
+-- 2026-11-30). Locked, a slot is dragged with the pick-up modifier (Shift)
+-- and the lib holds the cast back for that click; unlocked, a mouse click
+-- acts on release, so a drag casts nothing. Keys are not touched.
+function ns.ApplyBarLock()
+    if InCombatLockdown() then
+        pending = true
+        return
+    end
+    local locked = GetCVarBool("lockActionBars") and true or false
+    for _, bar in pairs(bars) do
+        for _, b in ipairs(bar.buttons) do
+            b:SetAttribute("buttonlock", locked)
+            b:SetAttribute("unlockedpreventdrag", true)
+        end
+    end
+end
+
 -- How see-through the bars are (FFXIV's hotbars have the same setting),
 -- DeckUIForeverBarsDB.barAlpha, shared by both devices. On the holder, so
 -- LibActionButton setting a button back to alpha 1 on every update does
@@ -465,6 +497,7 @@ function ns.ApplyBars()
     -- our bar 1 pages to the override bar, so Blizzard's stays faded then
     ns.SetOverrideBarFaded(Settings(1).shown and true or false)
     ns.ApplyBarAlpha()
+    ns.ApplyBarLock()
     -- the stance and pet rows follow the scale and the opacity (stance.lua, pet.lua)
     if ns.ApplyStanceBar then ns.ApplyStanceBar() end
     if ns.ApplyPetBar then ns.ApplyPetBar() end
@@ -472,8 +505,14 @@ end
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:SetScript("OnEvent", function()
-    if pending then ns.ApplyBars() end
+ev:RegisterEvent("CVAR_UPDATE")
+ev:SetScript("OnEvent", function(_, event, name)
+    if event == "CVAR_UPDATE" then
+        -- the CVar's name, or the old glue string of the same setting
+        if name == "lockActionBars" or name == "LOCK_ACTIONBAR_TEXT" then ns.ApplyBarLock() end
+    elseif pending then
+        ns.ApplyBars()
+    end
 end)
 
 local callbacks = {}

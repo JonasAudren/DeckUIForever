@@ -45,6 +45,7 @@ local NEUTRAL = { 0.95, 0.8, 0.2 }   -- reaction 4, yellow as in the game
 local TAPPED = { 0.5, 0.5, 0.5 }
 local GROUP = { "player", "party1", "party2", "party3", "party4" }
 local DOT_ICON, DOT_GAP, DOT_OTHERS = 22, 2, 4   -- the icon as shipped (dotScale scales it), the gap, your other debuffs
+local CAST_ICON, CAST_TEXT = 13, 96              -- the spell an enemy casts: its icon and the room for its name
 
 local function Secret(v) return issecretvalue and issecretvalue(v) end
 -- a plain answer, or nil when the game keeps it secret
@@ -148,6 +149,37 @@ for i = 1, MAX_ROWS do
     local bar = ns.PillBar(row, W - 28, 4)
     bar:SetPoint("BOTTOMLEFT", 22, 5)
     row.bar = bar
+
+    -- what the enemy casts (see "What each enemy casts" below): a fill
+    -- behind the whole row - a level under it, so the name and the health
+    -- bar stay on top - and the spell with its icon at the right of the
+    -- name's line. The grey over the fill is "cannot be interrupted".
+    local cast = CreateFrame("StatusBar", nil, row)
+    cast:SetAllPoints()
+    cast:SetFrameLevel(math.max(0, row:GetFrameLevel() - 1))
+    cast:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+    cast:SetStatusBarColor(1, 0.55, 0.1, 0.9)
+    cast:SetMinMaxValues(0, 1)
+    local shield = cast:CreateTexture(nil, "OVERLAY")
+    shield:SetAllPoints(cast:GetStatusBarTexture())
+    shield:SetColorTexture(0.55, 0.55, 0.55, 1)
+    shield:SetAlpha(0)
+    cast.shield = shield
+    cast:Hide()
+    row.cast = cast
+    local castIcon = row:CreateTexture(nil, "OVERLAY")
+    castIcon:SetSize(CAST_ICON, CAST_ICON)
+    castIcon:SetPoint("TOPRIGHT", -5, -2)
+    castIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    castIcon:Hide()
+    row.castIcon = castIcon
+    local castText = Text(row, 11)
+    castText:SetPoint("RIGHT", castIcon, "LEFT", -3, 0)
+    castText:SetWidth(CAST_TEXT)
+    castText:SetJustifyH("RIGHT")
+    castText:SetTextColor(1, 0.85, 0.4)
+    castText:Hide()
+    row.castText = castText
 
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
@@ -286,9 +318,96 @@ local function DotsShown(row, shown)
     if row.dotOthers then row.dotOthers:SetShown(shown and DotsOn()) end
 end
 
+-------------------------------------------------------------------
+-- What each enemy casts
+-------------------------------------------------------------------
+-- Owner 2026-11-27, on what the closed combat log leaves us: "Warnung vor
+-- gegnerischen Zaubern ... gleich in unsere Gegnerliste einbauen". While an
+-- enemy of the list casts or channels, its row fills in orange from left to
+-- right (a channel runs back) and the spell stands with its icon at the
+-- right of the name's line; the enemy's name gives up that room meanwhile.
+-- Grey instead of orange: the cast cannot be interrupted.
+-- DeckUIForeverOrbsDB.enemyCasts (on), switched without a reload.
+--
+-- Secret values: the name of the cast can be tested for "is there one"
+-- (oUF's castbar does the same); the times cannot be read for enemies, so
+-- the engine fills the bar from a duration object (UnitCastingDuration,
+-- StatusBar:SetTimerDuration), and "not interruptible" goes straight into
+-- SetAlphaFromBoolean. The cast events make it instant; the list's poll
+-- catches what an event missed (a row that got another enemy, a cast that
+-- ended without a word).
+-------------------------------------------------------------------
+local CAST_EVENTS = {
+    UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_FAILED = true,
+    UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true,
+    UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_CHANNEL_UPDATE = true,
+    UNIT_SPELLCAST_INTERRUPTIBLE = true, UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true,
+}
+
+local function CastsOn()
+    return DeckUIForeverOrbsDB.enemyCasts ~= false and UnitCastingDuration ~= nil and UnitChannelDuration ~= nil
+        and Enum.StatusBarTimerDirection ~= nil and rows[1].cast.SetTimerDuration ~= nil
+end
+
+local function CastShown(row, shown)
+    row.cast:SetShown(shown)
+    row.castIcon:SetShown(shown)
+    row.castText:SetShown(shown)
+    -- the name ends before the spell, or at the row's edge again
+    row.name:SetPoint("RIGHT", row, "RIGHT", shown and -(5 + CAST_ICON + 3 + CAST_TEXT + 4) or -6, 0)
+end
+
+local function CastHide(row)
+    row.casting = false
+    CastShown(row, false)
+end
+
+local function CastRefresh(row)
+    local unit = row.unit
+    row.castUnit = unit
+    if not (unit and CastsOn()) then CastHide(row) return end
+    local direction = Enum.StatusBarTimerDirection.ElapsedTime
+    local duration
+    local name, text, texture, _, _, _, _, notInterruptible = UnitCastingInfo(unit)
+    if name then
+        duration = UnitCastingDuration(unit)
+    else
+        name, text, texture, _, _, _, notInterruptible = UnitChannelInfo(unit)
+        if name then
+            duration = UnitChannelDuration(unit)
+            direction = Enum.StatusBarTimerDirection.RemainingTime
+        end
+    end
+    if not (name and duration) then CastHide(row) return end
+    if not pcall(row.cast.SetTimerDuration, row.cast, duration, nil, direction) then CastHide(row) return end
+    row.casting = true
+    if not pcall(row.cast.shield.SetAlphaFromBoolean, row.cast.shield, notInterruptible, 1, 0) then
+        row.cast.shield:SetAlpha(0)
+    end
+    row.castIcon:SetTexture(texture)
+    row.castText:SetText(text)
+    CastShown(row, true)
+end
+
+-- from the list's poll: another enemy behind the row, or a cast that began
+-- or ended without its event reaching us
+local function CastUnit(row, unit)
+    local now = CastsOn() and (UnitCastingInfo(unit) or UnitChannelInfo(unit)) and true or false
+    if row.castUnit ~= unit or stale[unit] or now ~= (row.casting or false) then CastRefresh(row) end
+end
+
+-- the option was switched: every row reads afresh on the next poll
+function ns.ApplyEnemyCasts()
+    for _, row in ipairs(rows) do
+        row.castUnit = nil
+        if not row.unit then CastHide(row) end
+    end
+end
+
 local function Fill(row, unit)
     row.unit = unit
     DotUnit(row, unit)
+    CastUnit(row, unit)
     row.name:SetText(UnitName(unit))
     row.bar:SetMinMaxValues(0, UnitHealthMax(unit))
     row.bar:SetValue(UnitHealth(unit))
@@ -344,7 +463,7 @@ local function Update()
     end
     table.sort(list, ByJoin)
     for i, row in ipairs(rows) do
-        if list[i] then Fill(row, list[i]) else row.unit = nil; row:Hide() end
+        if list[i] then Fill(row, list[i]) else row.unit = nil; row.castUnit = nil; row:Hide() end
     end
     wipe(stale)
 end
@@ -363,6 +482,12 @@ local LIST_EVENTS = { ACTIVE_TALENT_GROUP_CHANGED = true, PLAYER_TALENT_UPDATE =
 driver:SetScript("OnEvent", function(_, event, unit)
     if event == "PLAYER_TARGET_CHANGED" then
         Update()
+    elseif CAST_EVENTS[event] then
+        -- these come for every unit; only a nameplate token has a row
+        if preview or type(unit) ~= "string" then return end
+        for _, row in ipairs(rows) do
+            if row.unit == unit and row:IsShown() then CastRefresh(row) end
+        end
     elseif LIST_EVENTS[event] then
         ApplyDots()   -- a new spell or rank: the slots' list
     elseif event == "NAME_PLATE_UNIT_ADDED" then
@@ -375,7 +500,11 @@ end)
 
 local function ShowPreview(on)
     preview = on
-    for _, row in ipairs(rows) do DotsShown(row, not on) end
+    for _, row in ipairs(rows) do
+        DotsShown(row, not on)
+        row.castUnit = nil
+        CastHide(row)
+    end
     if not on then
         Update()
         return
@@ -383,6 +512,14 @@ local function ShowPreview(on)
     for i, row in ipairs(rows) do
         if i <= 3 then
             row.unit = nil
+            if i == 1 and DeckUIForeverOrbsDB.enemyCasts ~= false then
+                -- a sample cast, six tenths done
+                row.cast:SetValue(0.6)
+                row.cast.shield:SetAlpha(0)
+                row.castIcon:SetTexture("Interface\\Icons\\Spell_Shadow_ShadowBolt")
+                row.castText:SetText("Shadow Bolt")
+                CastShown(row, true)
+            end
             row.name:SetText("Enemy " .. i)
             row.bar:SetMinMaxValues(0, 100)
             row.bar:SetValue(100 - i * 25)
@@ -404,6 +541,9 @@ function ns.SetEnemyList(on)
     if on then
         for _, e in ipairs({ "NAME_PLATE_UNIT_REMOVED", "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED",
                              "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED" }) do
+            if not C_EventUtils or C_EventUtils.IsEventValid(e) then driver:RegisterEvent(e) end
+        end
+        for e in pairs(CAST_EVENTS) do
             if not C_EventUtils or C_EventUtils.IsEventValid(e) then driver:RegisterEvent(e) end
         end
         driver:SetScript("OnUpdate", Tick)
@@ -443,9 +583,10 @@ local function Show(v)
 end
 
 function ns.EnemyDebug()
-    print(("DeckUIForever enemy list: %s, %d in the list, raid %s; your debuffs on the rows %s (%d listed, icon %d px)."):format(
+    print(("DeckUIForever enemy list: %s, %d in the list, raid %s; your debuffs on the rows %s (%d listed, icon %d px); enemy casts %s (option %s)."):format(
         DeckUIForeverOrbsDB.enemyList and "on" or "off", #list, tostring(IsInRaid()),
-        DotsOn() and "on" or "off", #dotEntries, DotSize()))
+        DotsOn() and "on" or "off", #dotEntries, DotSize(),
+        CastsOn() and "on" or "off", DeckUIForeverOrbsDB.enemyCasts ~= false and "on" or "off"))
     for i = 1, 40 do
         local unit = "nameplate" .. i
         if UnitExists(unit) then
@@ -453,6 +594,12 @@ function ns.EnemyDebug()
                 Show(UnitCanAttack("player", unit)), Show(UnitIsDead(unit)),
                 Show(UnitAffectingCombat(unit)), Show(UnitThreatSituation("player", unit)),
                 tostring(joined[unit] ~= nil)))
+            local cast, _, _, castStart = UnitCastingInfo(unit)
+            local channel = UnitChannelInfo(unit)
+            if cast or channel then
+                print(("    casts %s, channels %s, start time %s, duration object %s"):format(Show(cast), Show(channel),
+                    Show(castStart), tostring((UnitCastingDuration and (UnitCastingDuration(unit) or UnitChannelDuration(unit))) ~= nil)))
+            end
         end
     end
 end

@@ -52,12 +52,16 @@ local LISTS = {
 -- Paladins are left out on purpose - one blessing per paladin and member,
 -- so five of the six would always read as missing; the list of your own
 -- (hotCustom) takes the one you hand out.
+-- short: the single-target buff lasts under 30 minutes (Classic: ten for
+-- these two) - left out of the missing buffs on the party rows (owner
+-- 2026-11-27: "nimm Buffs unter 30 Minuten aus der Leiste raus"). A new
+-- entry under 30 minutes gets it too.
 local BUFFS = {
     PRIEST = { { id = 1243, also = { 21562 } },    -- Power Word: Fortitude, Prayer of Fortitude
                { id = 14752, also = { 27681 } },   -- Divine Spirit, Prayer of Spirit
-               { id = 976, also = { 27683 }, round = false } },   -- Shadow Protection, Prayer of Shadow Protection
+               { id = 976, also = { 27683 }, round = false, short = true } },   -- Shadow Protection, Prayer of Shadow Protection
     DRUID  = { { id = 1126, also = { 21849 } },    -- Mark of the Wild, Gift of the Wild
-               { id = 467, round = false } },      -- Thorns (round = false: not part of Deck Heal's buff round)
+               { id = 467, round = false, short = true } },      -- Thorns (round = false: not part of Deck Heal's buff round)
     MAGE   = { { id = 1459, also = { 23028 } } },  -- Arcane Intellect, Arcane Brilliance
 }
 
@@ -522,7 +526,7 @@ end
 function ns.HotBuffEntries()
     local list = {}
     for _, e in ipairs(BUFFS[ListKey()] or {}) do
-        local n = Known(e.id) and SpellName(e.id)
+        local n = not e.short and Known(e.id) and SpellName(e.id)
         if n then
             local names = { n }
             for _, other in ipairs(e.also or {}) do

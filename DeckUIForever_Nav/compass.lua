@@ -413,12 +413,53 @@ end
 -------------------------------------------------------------------
 -- The driver: a frame of its own, since a hidden bar runs no OnUpdate
 -------------------------------------------------------------------
+-- The target panel steps aside for Blizzard's top centre widgets - a
+-- battleground's score, a capture bar (owner's screenshot 2026-11-27: the
+-- panel lay over the 390/2000 of Arathi Basin). While their frame shows
+-- something where the panel's own place is, the panel hangs below it; its
+-- saved place is not touched and comes back when the widgets go.
+local dodging, home = false, nil
+
+local function ScreenRect(f)
+    local l, b, w, h = f:GetRect()
+    if not l then return end
+    local s = f:GetEffectiveScale()
+    return l * s, (l + w) * s, (b + h) * s, b * s
+end
+
+local function Overlaps(box)
+    local l, r, t, b = ScreenRect(box)
+    return l ~= nil and t - b > 1 and l < home[2] and r > home[1] and b < home[3] and t > home[4]
+end
+
+local function Dodge()
+    local box = UIWidgetTopCenterContainerFrame
+    if not dodging then
+        local l, r, t, b = ScreenRect(panel)
+        if l then home = { l, r, t, b } end
+    end
+    local hit = false
+    if box and home and box:IsShown() then
+        local ok, over = pcall(Overlaps, box)   -- a size the game keeps to itself: stay put
+        hit = ok and over or false
+    end
+    if hit == dodging then return end
+    dodging = hit
+    if hit then
+        panel:ClearAllPoints()
+        panel:SetPoint("TOP", box, "BOTTOM", 0, -4)
+    else
+        D.ApplyPosition(panel)
+    end
+end
+
 local driver = CreateFrame("Frame")
 local acc = 0
 local function OnUpdate(_, elapsed)
     acc = acc + elapsed
     if acc >= 0.1 then
         acc = 0
+        if panel:IsShown() then Dodge() end
         Collect()
         -- distance and arrival time once, for the panel and the beacon
         state.distance = ns.ST.IsSuperTrackingAnything() and Distance() or nil

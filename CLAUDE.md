@@ -111,6 +111,12 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   start/duration - they can be secret, LAB passes duration objects. LAB's `config.cooldownCount` follows
   `cdNumbers` (default on) instead of the `countdownForCooldowns` CVar; `ns.ApplyCooldownNumbers` is live.
   Owner's test 2026-11-09: "läuft gut".
+  **Drag cast the spell, glow stuck (CurseForge comment 2026-11-30, for 1.6.1; owner's test the same day: "Getestet, passt")**: LAB leaves
+  `buttonlock` and `unlockedpreventdrag` to its host and we never set them (`clickOnDown` in our config is a key
+  this LAB copy does not read). `ns.ApplyBarLock` (core.lua, from `ApplyBars` and CVAR_UPDATE, out of combat)
+  sets `buttonlock` from CVar `lockActionBars` and `unlockedpreventdrag` true: locked = Shift-drag only, unlocked
+  = mouse clicks act on release. The pushed glow is hidden on GLOBAL_MOUSE_UP for every styled slot (`styled`).
+  The stuck glow's cause (OnMouseUp swallowed by the drag) is assumed, not seen.
   The nil `DeckUIForeverBarsDB` of the first test is fixed (made on ADDON_LOADED, as Week does).
   Second LAB patch (owner's test 2026-11-05): `GetFlyoutInfo(id)` returns nothing for an unknown
   flyout in Forever where retail errors, so the two flyout loops skip a nil `numSlots` (marked
@@ -1267,6 +1273,39 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   `Repeatable`/`RepeatOK`/`CostsMoney` in dialog.lua), Restock's budget and `IsVisible`, oUF's `colorTapping`,
   the reset keys `ahScan`/`ahStyle`/`groupStyle`, Week's `worldBosses` collector. The rest of the report is open.
 
+- **Enemy casts on the enemy list (2026-11-27, owner: "Warnung vor gegnerischen Zaubern ... gleich in unsere
+  Gegnerliste einbauen")**: `enemies.lua`, option `enemyCasts` (on, live, `ns.ApplyEnemyCasts`; Enemies page). Came
+  out of the question what the closed combat log leaves us (an external log-file tool and a SavedVariables bridge
+  were offered and **declined** by the owner). Per row a StatusBar one frame level under the row (`row.cast`, so
+  name and health bar stay on top) filled by the engine from a duration object (`UnitCastingDuration` /
+  `UnitChannelDuration`, `SetTimerDuration`; channels run back), spell icon and name at the right of the name's
+  line (`row.castIcon`, `row.castText`, 96 px - the enemy's name is cut short meanwhile), a grey overlay through
+  `SetAlphaFromBoolean(notInterruptible)`. Driven by the UNIT_SPELLCAST_* events on the list's driver
+  (`CAST_EVENTS`, for nameplate tokens) and by the poll (`CastUnit` in `Fill`). The unlock preview shows a sample
+  cast on row 1; `/orbs enemies` prints what a casting nameplate unit answers. Untested in game - open: whether
+  enemy casts are readable in a fight in Forever, and whether the fill reads well under the row's dark band.
+  Still an idea from the same talk, not built: a log of the group's casts (timeline, idle time, interrupt and
+  resurrection notes).
+
+- **The buff window is removed, the missing buffs stand on the party rows (2026-11-27, owner: "ich möchte den
+  Aura-Teil überarbeiten, unser Buff-Fenster da einarbeiten und nicht die Buffs anzeigen, die wir haben, sondern die
+  Buffs von uns, die fehlen, mit Klick to Buff"; for 1.6.1, CHANGELOG section exists, untested in game)**:
+  `buffcheck.lua` is rewritten in place (same toc line, a /reload is enough). `ns.BuffCheckOn()` = `buffCheck` and
+  `showParty`, read once; it does not need `partyHeal`. party.lua's `BuildRow` ends with `ns.BuffCheckRow(row)`:
+  `row.DeckBuffCheck.slots`, `MAX` 6 SecureActionButtons, **children of the row with `useparent-unit`**, anchored to
+  the row at `ns.PartyBuffStart(across)` (party.lua: right after the heal slots; owner the same day: "setz die Buffs
+  direkt hinter die Heal Slots" - party.lua's `AuraPoint` moves the aura line by `ns.BuffCheckWidth()`, a place per
+  entry, and `ApplySpells` runs `ns.ApplyPartyLayout` when the list's length changes; **`short = true` in heals.lua's
+  `BUFFS`** - Shadow Protection, Thorns, under 30 minutes - keeps an entry out of `ns.HotBuffEntries`, owner: "nimm
+  Buffs unter 30 Minuten aus der Leiste raus"; Deck Heal's round reads `BUFFS` itself and is unchanged), made out of a fight (a
+  row made in one waits, `pendingRows`), shown by alpha while `ns.HotBuffState` says "missing". In this mode the
+  row's aura line is the four debuffs alone - **the `HELPFUL|PLAYER` group is not added** (with `hotAllBuffs` the
+  line stays fourteen wide with every buff, after the buttons). `ns.BuffCheckLayout` (from
+  `ApplyPartyLayout`) re-places the buttons out of a fight. Gone: `DeckOrbsBuffCheck`, the mover "Buff check", the
+  page `BuffCheck` (checkbox and size slider are on the Group page under "Party list"; `GroupKey` takes
+  `buffCheck*`). ICON is 20 px at 100% now (was 22). A user with `buffCheck` on and no party list gets one chat
+  line (`buffWindowGone`). The owner's settings have `buffCheck`, `showParty`, `partyHeal` on. Open: the look of
+  the gap when no debuff is on the member, and everything the old window left open. The paragraph below is history.
 - **The buff window (2026-11-17, owner: "ein separates Buff-Fenster, ich möchte das nicht mehr im HoTs haben"; for
   1.5.4, untested in game)**: `DeckUIForever_Orbs/buffcheck.lua` (after hots.lua in the toc; its header has the
   design). `buffCheck` (off, reload), device `buffCheckScale`; page `BuffCheck` ("Missing buffs") under Orbs, movable

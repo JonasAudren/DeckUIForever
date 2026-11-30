@@ -166,6 +166,8 @@ D.RegisterModule("Enemies", {
         f:Label("Enemy list")
         f:Checkbox("Enemy list", db, "enemyList", ns.SetEnemyList,
             "Final Fantasy XIV's list of the enemies fighting you: name, health, a red square while one targets you. Needs enemy nameplates on. Move it with Move below.")
+        f:Checkbox("What each enemy casts", db, "enemyCasts", function() ns.ApplyEnemyCasts() end,
+            "While an enemy of the list casts or channels, its row fills in orange and the spell stands with its icon at the right of the name. Grey instead of orange: the cast cannot be interrupted. /orbs enemies prints what the list reads.")
         f:Checkbox("Your debuffs on each enemy", db, "enemyDots", function() ns.ApplyEnemyDots() end,
             "After each enemy of the list: one round icon per debuff your class keeps up - DoTs, bleeds, curses. Each has its fixed place, so they line up down the list; the clock closes as it runs out, gold means the last third, and a debuff that is not on the enemy leaves its place empty. Then up to four of your other debuffs. This replaces the debuff window of earlier versions. /orbs dots prints the list.")
         f:Checkbox("Hide them from the target frame", db, "enemyDotsExclude", function() ns.ApplyDotExclusion() end,
@@ -304,26 +306,9 @@ D.RegisterModule("FrameToT", {
 -- on 2026-11-07: a line per party member - name, a round icon per heal
 -- with a closing clock, the buffs on them - a stranger only while
 -- targeted. heals.lua.
--- The buff window (buffcheck.lua): the missing buffs, out of the HoT window
--- since 2026-11-17 (owner: "ein separates Buff-Fenster").
-D.RegisterModule("BuffCheck", {
-    title = "Missing buffs",
-    build = function(c)
-        local f = D.Flow(c)
-        if loaded.buffCheck == nil then loaded.buffCheck = DeckUIForeverOrbsDB.buffCheck and true or false end
-        if loaded.buffCheckScale == nil then loaded.buffCheckScale = ns.DeviceDB().buffCheckScale end
-        f:Hint("A small window that says who in your party lacks a buff you can cast - Fortitude, Mark of the Wild, Arcane Intellect and the like. /orbs buffs prints what it sees.")
-        f:Label("Window")
-        f:Checkbox("Show the buff window", db, "buffCheck", function(v)
-            D.NeedReload("orbs:buffCheck", (v and true or false) ~= loaded.buffCheck)
-        end, "A line for you and each party member, with one round icon per buff they lack - no matter who cast it. Click an icon to cast the buff on that member. Whoever has everything shows nothing, so a fully buffed party leaves the window empty. Not for pets. During a fight a buff that drops may show late; it catches up when the fight ends. Needs a reload; move it with Move below.")
-        f:Slider("Icon size (this device)", 50, 175, 5, function(v) return math.floor(v + 0.5) .. "%" end,
-            ns.DeviceDB, "buffCheckScale", function(v)
-                ns.DeviceDB().buffCheckScale = v
-                D.NeedReload("orbs:buffCheckScale", v ~= loaded.buffCheckScale)
-            end, "100% is 22 pixels. Needs a reload.")
-    end,
-})
+-- The buff window (buffcheck.lua, its own page "Missing buffs" from 1.5.4 to
+-- 1.6.0) is gone since 2026-11-27: the missing buffs stand on the party
+-- rows, their two settings on the Group page.
 
 -- Deck Heal (owner 2026-11-11: "als Option und Unterfenster von HoTs ...
 -- alles muss ausschaltbar sein"): healing with the controller, a held key
@@ -443,6 +428,17 @@ D.RegisterModule("Group", {
 
         f:Cycles(GroupLook())
 
+        if loaded.buffCheck == nil then loaded.buffCheck = DeckUIForeverOrbsDB.buffCheck and true or false end
+        if loaded.buffCheckScale == nil then loaded.buffCheckScale = ns.DeviceDB().buffCheckScale end
+        f:Checkbox("Missing buffs on the rows, to click", db, "buffCheck", function(v)
+            D.NeedReload("orbs:buffCheck", (v and true or false) ~= loaded.buffCheck)
+        end, "Right after each row's heal icons, before the debuffs: one round icon per buff you can cast that this member lacks - Fortitude, Mark of the Wild, Arcane Intellect and the like, no matter who would have cast it. Buffs that last under 30 minutes are left out. Click an icon to cast the buff on that member. Whoever has everything shows nothing. The row then no longer shows the buffs you have cast. Not for pets. During a fight a buff that drops may show late; it catches up when the fight ends. This replaces the buff window of earlier versions. Needs the party list and a reload; /orbs buffs prints what it sees.")
+        f:Slider("Missing buffs: icon size (this device)", 50, 175, 5, function(v) return math.floor(v + 0.5) .. "%" end,
+            ns.DeviceDB, "buffCheckScale", function(v)
+                ns.DeviceDB().buffCheckScale = v
+                D.NeedReload("orbs:buffCheckScale", v ~= loaded.buffCheckScale)
+            end, "100% is 20 pixels, the size of the debuff icons beside them. Needs a reload.")
+
         if loaded.partyHeal == nil then loaded.partyHeal = DeckUIForeverOrbsDB.partyHeal and true or false end
         f:Gap(4)
         f:Label("Healing")
@@ -464,7 +460,7 @@ D.RegisterModule("Group", {
         if loaded.hotAllBuffs == nil then loaded.hotAllBuffs = DeckUIForeverOrbsDB.hotAllBuffs and true or false end
         f:Checkbox("Every buff on the rows, not only yours", db, "hotAllBuffs", function(v)
             D.NeedReload("orbs:partyAllBuffs", (v and true or false) ~= loaded.hotAllBuffs)
-        end, "With the heals on the party list: after the debuffs each row shows every buff on the member, up to ten, instead of your own four. Your HoTs stay out, they have their icons. Needs a reload.")
+        end, "With the heals on the party list: after the debuffs each row shows every buff on the member, up to ten, instead of your own four. Your HoTs stay out, they have their icons. With the missing buffs on the rows, those icons stand before these. Needs a reload.")
         f:Checkbox("Mana regeneration above the list", db, "hotRegen", nil,
             "Your mana per five seconds right now, and the other rate beside it in grey - above the party list, in a raid above the raid frames.")
         f:Checkbox("Hide your HoTs from the target frame", db, "hotExclude", function() ns.ApplyHotExclusion() end,

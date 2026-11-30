@@ -39,7 +39,8 @@ ns.DEFAULTS = {
     style           = "orbs",      -- player/target: "orbs", "ff" or "ffxiv" (ffstyle.lua), /reload
     bossStyle       = "auto",      -- bosses: "auto" (follows style), "orbs", "ff" or "xiv"; /reload
     enemyList       = false,       -- FFXIV's enemy list from the nameplate units (enemies.lua)
-    enemyDots       = true,        -- your debuffs as round icons after each enemy of the list (the debuff window's successor)
+    enemyCasts      = true,        -- what each enemy of the list casts: a fill behind its row and the spell's name (enemies.lua)
+    enemyDots       = true,       -- your debuffs as round icons after each enemy of the list (the debuff window's successor)
     enemyDotsExclude = true,       -- what the list shows leaves the target frame's debuff icons
     -- player, target and target of target in the Final Fantasy styles, each on
     -- a page of its own (owner's wish 2026-10-28); all need a /reload since
@@ -64,7 +65,7 @@ ns.DEFAULTS = {
     hotStranger     = true,        -- a line above the list for a friendly target outside the group; /reload
     hotCooldown     = false,       -- a clock on a heal icon while its spell is on cooldown
     hotRegen        = false,      -- your mana regeneration (MP5) above the party list
-    buffCheck       = false,       -- the buff window (buffcheck.lua): who lacks a buff you can cast; /reload
+    buffCheck       = false,       -- the party rows (buffcheck.lua): the buffs of yours a member lacks, to click, in place of the ones you cast; /reload
     hotCustom       = "",          -- spells of your own, names or IDs between commas
     hotPets         = false,       -- a line under each row for that member's pet; /reload
     hotRaid         = false,       -- the heal icons under our raid tiles too; /reload
@@ -642,13 +643,20 @@ local function AnnounceTarget()
     end
     local name = UnitName("target") or ""
     local r, g, b = 1, 1, 1
-    if UnitIsPlayer("target") then
+    -- In a battleground the game keeps an enemy player's class (and may keep
+    -- the rest) secret; a secret cannot be a table's key (owner's error
+    -- 2026-11-27). The name then stays white.
+    local function Hidden(v) return issecretvalue and issecretvalue(v) end
+    local isPlayer = UnitIsPlayer("target")
+    if Hidden(isPlayer) then
+        -- no colour to read
+    elseif isPlayer then
         local _, class = UnitClass("target")
-        local c = class and RAID_CLASS_COLORS[class]
+        local c = class and not Hidden(class) and RAID_CLASS_COLORS[class]
         if c then r, g, b = c.r, c.g, c.b end
     else
         local reaction = UnitReaction("target", "player")
-        if reaction then
+        if reaction and not Hidden(reaction) then
             local c = FACTION_BAR_COLORS[reaction]
             if c then r, g, b = c.r, c.g, c.b end
         end
