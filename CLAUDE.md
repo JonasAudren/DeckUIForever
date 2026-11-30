@@ -1600,3 +1600,9 @@ hub's toc, made 2026-11-05); the secret and the variable in the GitHub repo are 
    9828801). **Nothing of it had run in the game at release, not even a login** - only the static checks
    (every file parses, no undefined `ns.` name, the audit). The first /df errors after this release are the
    first evidence there is; the open questions stand in the three sections of 2026-11-26.
+   **Released**: v1.6.1 on 2026-11-30 at the owner's word ("Ja, veröffentlichen"): the missing buffs on the
+   party rows (the buff window removed), enemy casts on the enemy list, the action bars' drag fix (a CurseForge
+   comment), the raid layout's login error, the battleground target name error, the navigation target under a
+   battleground's score, the dispel frame on raid tiles (commit 235c685, Release workflow run 46406030188,
+   CurseForge file id 9929533). Seen in game before by the owner: the drag fix ("Getestet, passt"). Not
+   recorded as seen: the buff icons on the rows, the enemy casts, the four other fixes.
