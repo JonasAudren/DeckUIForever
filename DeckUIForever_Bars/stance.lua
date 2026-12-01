@@ -23,9 +23,7 @@ local D = DeckUIForever
 local MAX = NUM_STANCE_SLOTS or 10
 local SIZE, GAP = 36, 3
 
-local function Plain(v)
-    return not issecretvalue or not issecretvalue(v)
-end
+local Plain = D.Plain
 
 local row = CreateFrame("Frame", "DeckUIForeverStanceBar", UIParent)
 row:SetSize(SIZE, SIZE)

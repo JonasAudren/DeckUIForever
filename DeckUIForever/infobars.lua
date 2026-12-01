@@ -327,8 +327,6 @@ end)
 -------------------------------------------------------------------
 -- Switching
 -------------------------------------------------------------------
-local pendingBags = false
-
 -- Blizzard's bag buttons at the bottom right (DeckUIForeverDB.hideBagBar, off by
 -- default; owner's wish 2026-10-09, with the overview they were twice
 -- there). BagsBar is an Edit Mode system: Edit Mode re-applies its points,
@@ -390,11 +388,11 @@ function D.ApplyInfoBars()
     SetMinimapMailFaded(DeckUIForeverDB.infoServer and true or false)
     if server:IsShown() then UpdateServer() end
     gold:SetShown(DeckUIForeverDB.infoGold and true or false)
+    -- the bag button is secure: in a fight, once more when it ends
     if InCombatLockdown() then
-        pendingBags = true
+        D.AfterCombat("infoBars", D.ApplyInfoBars)
         return
     end
-    pendingBags = false
     local backpack = _G.MainMenuBarBackpackButton
     if backpack then
         bags:SetAttribute("type", "click")
@@ -408,14 +406,9 @@ end
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
-        D.MakeMovable(server, "Server info", DeckUIForeverDB)
-        D.MakeMovable(gold, "Gold", DeckUIForeverDB)
-        D.MakeMovable(bags, "Bag overview", DeckUIForeverDB)
-        D.ApplyInfoBars()
-    elseif pendingBags then
-        D.ApplyInfoBars()
-    end
+ev:SetScript("OnEvent", function()
+    D.MakeMovable(server, "Server info", DeckUIForeverDB)
+    D.MakeMovable(gold, "Gold", DeckUIForeverDB)
+    D.MakeMovable(bags, "Bag overview", DeckUIForeverDB)
+    D.ApplyInfoBars()
 end)

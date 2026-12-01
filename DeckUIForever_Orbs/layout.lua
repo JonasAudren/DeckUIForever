@@ -654,7 +654,7 @@ local function AnnounceTarget()
     -- In a battleground the game keeps an enemy player's class (and may keep
     -- the rest) secret; a secret cannot be a table's key (owner's error
     -- 2026-11-27). The name then stays white.
-    local function Hidden(v) return issecretvalue and issecretvalue(v) end
+    local Hidden = D.IsSecret
     local isPlayer = UnitIsPlayer("target")
     if Hidden(isPlayer) then
         -- no colour to read

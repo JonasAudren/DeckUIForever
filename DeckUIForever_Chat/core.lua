@@ -63,7 +63,7 @@ ns.pieces = {}
 ns.WHITE = "Interface\\Buttons\\WHITE8x8"
 ns.GOLD = { 1, 0.82, 0.3 }
 
-function ns.Secret(v) return issecretvalue and issecretvalue(v) or false end
+ns.Secret = D.IsSecret
 function ns.DeviceDB() return D.DeviceDB(DeckUIForeverChatDB, DEVICE_DEFAULTS) end
 
 -- ChatFrame1..N; fn(frame, index). The combat log is index 2.
@@ -100,9 +100,7 @@ local function Init()
     if ready then return end
     ready = true
     DeckUIForeverChatDB = DeckUIForeverChatDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverChatDB[k] == nil then DeckUIForeverChatDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverChatDB, DEFAULTS)
     for _, name in ipairs({ "style", "tabs", "text", "phrases", "whisper" }) do
         local piece = ns.pieces[name]
         if piece and piece.Init then piece.Init() end
@@ -110,19 +108,7 @@ local function Init()
     ns.Apply()
 end
 
-local ev = CreateFrame("Frame")
-if IsLoggedIn() then
-    ev:RegisterEvent("ADDON_LOADED")
-    ev:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    ev:RegisterEvent("PLAYER_LOGIN")
-    ev:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /df chat
 function D.PrintChat()

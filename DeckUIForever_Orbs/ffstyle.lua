@@ -29,10 +29,6 @@ local TOT_W = 140
 -- FFXIV's EXP bar stands in: faded, not parked (see the builder below)
 local statusFaded = {}
 local function FadeStatusBars()
-    local function NoMouse(frame)
-        if frame.EnableMouse then frame:EnableMouse(false) end
-        for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child) end
-    end
     for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
         local frame = _G[name]
         if frame and not statusFaded[frame] then
@@ -54,7 +50,7 @@ local function FadeStatusBars()
                 end
             end
             frame:SetAlpha(0)
-            NoMouse(frame)
+            D.NoMouse(frame, false)
         end
     end
 end

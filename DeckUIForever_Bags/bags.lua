@@ -404,20 +404,7 @@ local function Init()
     if ns.InitBank then ns.InitBank() end
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /bags opens and closes the bags the way B does; /bags config opens the
 -- tab, /bags debug and /bags bank print what the windows are built from.

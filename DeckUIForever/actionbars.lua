@@ -44,9 +44,7 @@ local ready = false               -- copies are only taken once the bars are our
 local pending = false             -- a restore waits for the end of combat
 local lastResult                  -- for /df bars
 
-local function Secret(v)
-    return issecretvalue and issecretvalue(v)
-end
+local Secret = D.IsSecret
 
 local Key = D.CharSpecKey
 

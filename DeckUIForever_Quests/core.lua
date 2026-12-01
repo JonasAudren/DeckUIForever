@@ -470,13 +470,7 @@ local VIS = Enum.UIWidgetVisualizationType or {}
 local HIDDEN = 0   -- WidgetShownState.Hidden and IconAndTextWidgetState.Hidden
 local watchedSets = {}   -- widget set -> section key, for UPDATE_UI_WIDGET
 
-local function Plain(...)
-    if not issecretvalue then return true end
-    for i = 1, select("#", ...) do
-        if issecretvalue((select(i, ...))) then return false end
-    end
-    return true
-end
+local Plain = D.Plain
 
 local function Percent(min, max, value)
     if not Plain(min, max, value) or max <= min then return "" end
@@ -855,20 +849,7 @@ local function Init()
     ns.RequestUpdate()
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /quests folds and unfolds the tracker; /quests config opens the tab,
 -- /quests debug says whether Blizzard's tracker is gone, /quests reset

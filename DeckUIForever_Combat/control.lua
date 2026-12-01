@@ -50,23 +50,11 @@ local function On() return DeckUIForeverCombatDB.lossOfControl and true or false
 -- Blizzard's alert sets its own alpha whenever it comes up and while it
 -- fades (owner's screenshot 2026-11-25: "Asleep" stood there twice, ours
 -- and theirs), so one SetAlpha(0) does not last: a post-hook holds it at 0
--- while ours is on, and its OnShow is answered the same way.
-local hooked = false
+-- while ours is on, and its OnShow is answered the same way (D.HoldFaded).
 local function FadeBlizzard(on)
-    local frame = _G.LossOfControlFrame
     if not on and not faded then return end
     faded = on
-    if not frame then return end
-    if on and not hooked then
-        hooked = true
-        hooksecurefunc(frame, "SetAlpha", function(self, alpha)
-            if faded and alpha ~= 0 then self:SetAlpha(0) end
-        end)
-        frame:HookScript("OnShow", function(self)
-            if faded then self:SetAlpha(0) end
-        end)
-    end
-    frame:SetAlpha(on and 0 or 1)
+    D.HoldFaded(_G.LossOfControlFrame, on)
 end
 
 -- the entry that weighs most, or nil

@@ -42,9 +42,7 @@ local function Manager()
     return GamepadMode and GamepadMode.FrameControlsManager or nil
 end
 
-local function GamepadStyle()
-    return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
-end
+local GamepadStyle = D.GamepadStyle
 
 local function Wanted()
     return DeckUIForeverDB and DeckUIForeverDB.gamepadNav ~= false and Manager() ~= nil and GamepadStyle()

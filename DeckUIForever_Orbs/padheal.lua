@@ -103,7 +103,7 @@ local CASTS = {
 }
 local UNITS = { "player", "party1", "party2", "party3", "party4" }
 
-local function Secret(v) return issecretvalue and issecretvalue(v) or false end
+local Secret = D.IsSecret
 local function Opt(key) return DeckUIForeverOrbsDB[key] and true or false end
 local function Wanted(key) return DeckUIForeverOrbsDB[key] ~= false end   -- a switch that is on by default
 
@@ -133,9 +133,7 @@ local TEST_PICKS = { "UP", "RIGHT", "DOWN", "LEFT" }
 local TEST_CASTS = { "1", "2", "3", "4" }
 local TEST_SHIFT = "5"
 
-local function GamepadStyle()
-    return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
-end
+local GamepadStyle = D.GamepadStyle
 
 local function FriendKeys()
     local ok, swapped = pcall(C_CVar.GetCVarBool, "GamepadSwapTargetModifiers")

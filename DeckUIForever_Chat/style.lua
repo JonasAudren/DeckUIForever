@@ -15,41 +15,20 @@ local D = DeckUIForever
 local db = function() return DeckUIForeverChatDB end
 local styled = {}        -- [frame] = true once painted
 local held = {}          -- [frame] = true while its alpha is held at 0
-local hooked = {}
-local mouseBefore = {}
+local hooked = {}        -- [frame] = true once held: only those are ever put back
 
 local function Clear(tex)
     if tex and tex.SetTexture then tex:SetTexture(nil) end
 end
 
-local function NoMouse(frame, off)
-    if frame.EnableMouse and frame.IsMouseEnabled then
-        if off then
-            if mouseBefore[frame] == nil then mouseBefore[frame] = frame:IsMouseEnabled() end
-            frame:EnableMouse(false)
-        elseif mouseBefore[frame] ~= nil then
-            frame:EnableMouse(mouseBefore[frame])
-            mouseBefore[frame] = nil
-        end
-    end
-    if frame.GetChildren then
-        for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child, off) end
-    end
-end
-
--- Blizzard fades these in when the mouse comes near; the hook holds them out
+-- Blizzard fades these in when the mouse comes near; the hub's hold keeps
+-- them out (alpha 0, mouse off down the tree)
 local function Hold(frame, state)
     if not frame then return end
     if not state and not hooked[frame] then return end   -- never touched: leave it
+    hooked[frame] = true
     held[frame] = state or nil
-    if not hooked[frame] then
-        hooked[frame] = true
-        hooksecurefunc(frame, "SetAlpha", function(self, alpha)
-            if held[self] and alpha ~= 0 then self:SetAlpha(0) end
-        end)
-    end
-    frame:SetAlpha(state and 0 or 1)
-    NoMouse(frame, state)
+    D.HoldFaded(frame, state and true or false, true)
 end
 ns.Hold = Hold   -- tabs.lua holds Blizzard's tabs out the same way
 

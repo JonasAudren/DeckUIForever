@@ -184,9 +184,7 @@ ev:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 ev:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 ev:RegisterEvent("PLAYER_TALENT_UPDATE")
 ev:SetScript("OnEvent", function(self, event, unit)
-    if event == "PLAYER_LOGIN" then
-        Init()
-    elseif not ready then
+    if not ready then
         return
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" and unit and unit ~= "player" then
         return
@@ -197,18 +195,7 @@ ev:SetScript("OnEvent", function(self, event, unit)
     end
 end)
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    ev:RegisterEvent("PLAYER_LOGIN")
-end
+D.WhenReady(ADDON, Init)
 
 SLASH_DECKSPEC1 = "/spec"
 SLASH_DECKSPEC2 = "/qs"

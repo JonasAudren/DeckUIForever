@@ -27,10 +27,7 @@ local LOOK = {
     boss      = { fill = { 0.8, 0.12, 0.1 }, glyph = "crown", glyphColor = { 1, 0.85, 0.35 }, grow = 1.25 },
 }
 
-local function Plain(v)
-    if issecretvalue and issecretvalue(v) then return nil end
-    return v
-end
+local Plain = D.Ask   -- the value, or nil when it is secret
 
 -- "boss", "rareelite", "rare", "elite" or nil
 function D.UnitRank(unit)

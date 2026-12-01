@@ -14,7 +14,7 @@ local D = DeckUIForever
 -- read from the SavedVariables after a /reload instead of being copied
 -- from the chat.
 -------------------------------------------------------------------
-local function Secret(v) return issecretvalue and issecretvalue(v) or false end
+local Secret = D.IsSecret
 
 local function Show(v)
     if Secret(v) then return "hidden by the game" end

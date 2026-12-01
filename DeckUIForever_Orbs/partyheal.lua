@@ -139,7 +139,7 @@ local function Opt(key) return DeckUIForeverOrbsDB[key] and true or false end
 local petsOn             -- hotPets, read once: the lines and the row gap stay for the session
 local strip              -- the target line
 
-local function Secret(v) return issecretvalue and issecretvalue(v) or false end
+local Secret = D.IsSecret
 
 local function Size()
     return math.max(14, math.floor(ICON * (ns.DeviceDB().hotScale or 100) / 100 + 0.5))
@@ -508,9 +508,7 @@ local function NotDead(e) return e.need ~= "dead" end
 -------------------------------------------------------------------
 -- Controller pictures and Deck Heal's gold frame, on the row
 -------------------------------------------------------------------
-local function GamepadStyle()
-    return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
-end
+local GamepadStyle = D.GamepadStyle
 
 -- Blizzard's friendly targeting: the D-pad for party1-4, the bottom face
 -- button for you (FriendlyTargetingActionBar.lua's layout)

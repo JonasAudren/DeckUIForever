@@ -34,27 +34,11 @@ local function On() return DeckUIForeverCombatDB.mirrorTimers and true or false 
 -- Held at 0 by a post-hook and on show, as control.lua does for the loss
 -- of control alert: a single SetAlpha(0) did not last there, and Blizzard's
 -- bars set their alpha while they fade (quality check 2026-12-01).
-local hooked = {}
-local function Hold(frame, alpha)
-    if not frame then return end
-    if faded and not hooked[frame] then
-        hooked[frame] = true
-        hooksecurefunc(frame, "SetAlpha", function(self, a)
-            if faded and a ~= 0 then self:SetAlpha(0) end
-        end)
-        frame:HookScript("OnShow", function(self)
-            if faded then self:SetAlpha(0) end
-        end)
-    end
-    frame:SetAlpha(alpha)
-end
-
 local function FadeBlizzard(on)
     if not on and not faded then return end
     faded = on
-    local alpha = on and 0 or 1
-    Hold(_G.MirrorTimerContainer, alpha)
-    for i = 1, MAX do Hold(_G["MirrorTimer" .. i], alpha) end
+    D.HoldFaded(_G.MirrorTimerContainer, on)
+    for i = 1, MAX do D.HoldFaded(_G["MirrorTimer" .. i], on) end
 end
 
 local function Layout()

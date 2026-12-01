@@ -54,8 +54,7 @@ local pendingRows = false     -- a row made in a fight waits for its buttons
 local pendingSpells = false
 local size            -- the icon size the buttons were made with
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
-local function Ask(v) if Secret(v) then return nil end return v end
+local Ask = D.Ask
 
 function ns.BuffCheckOn()
     if on == nil then

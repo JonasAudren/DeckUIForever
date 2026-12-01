@@ -32,7 +32,7 @@ local ELEMENTS = {
     { name = "Air",   color = { 0.75, 0.62, 0.95 }, sample = "Interface\\Icons\\Spell_Nature_Windfury" },
 }
 
-local function Secret(v) return issecretvalue and issecretvalue(v) or false end
+local Secret = D.IsSecret
 
 local row = CreateFrame("Frame", "DeckUIForeverTotemTimers", UIParent)
 row:SetSize(#ELEMENTS * SIZE + (#ELEMENTS - 1) * GAP, SIZE + TEXT_H)

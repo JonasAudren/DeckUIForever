@@ -49,7 +49,7 @@ local ZONE_LEVEL_FALLBACK = {
 }
 
 local function Plain(v)
-    return v ~= nil and not (issecretvalue and issecretvalue(v))
+    return v ~= nil and D.Plain(v)
 end
 
 function ns.ZoneLevels(mapID)
@@ -97,26 +97,11 @@ end
 
 local function Init()
     DeckUIForeverMapDB = DeckUIForeverMapDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverMapDB[k] == nil then DeckUIForeverMapDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverMapDB, DEFAULTS)
     for _, fn in ipairs(ns.inits) do fn() end
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /deckmap opens the Map tab; /deckmap debug prints what the module sees.
 -- Not /map: that name is too likely to be taken by something else.

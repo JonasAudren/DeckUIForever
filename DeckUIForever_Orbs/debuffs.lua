@@ -28,7 +28,6 @@ local D = DeckUIForever
 local GOLD = { 1, 0.82, 0.3 }
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
 
 -------------------------------------------------------------------
 -- Round aura icons: the enemy list's debuffs, the party list's heals, Deck Heal, the buff window

@@ -47,12 +47,9 @@ local GROUP = { "player", "party1", "party2", "party3", "party4" }
 local DOT_ICON, DOT_GAP, DOT_OTHERS = 22, 2, 4   -- the icon as shipped (dotScale scales it), the gap, your other debuffs
 local CAST_ICON, CAST_TEXT = 13, 96              -- the spell an enemy casts: its icon and the room for its name
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
+local Secret = D.IsSecret
 -- a plain answer, or nil when the game keeps it secret
-local function Ask(v)
-    if Secret(v) then return nil end
-    return v
-end
+local Ask = D.Ask
 
 -- in the fight with you or your group?
 local function Engaged(unit)

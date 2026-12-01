@@ -37,13 +37,7 @@ function ns.DeviceDB()
 end
 
 -- a value we may compare or do arithmetic with
-function ns.Plain(...)
-    if not issecretvalue then return true end
-    for i = 1, select("#", ...) do
-        if issecretvalue((select(i, ...))) then return false end
-    end
-    return true
-end
+ns.Plain = D.Plain
 
 -- Blizzard's navigation. Everything in Nav asks these, never the Blizzard
 -- tables by name (DeckUI's Mists port swaps them for a stand-in; Forever
@@ -285,28 +279,13 @@ end
 -------------------------------------------------------------------
 local function Init()
     DeckUIForeverNavDB = DeckUIForeverNavDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverNavDB[k] == nil then DeckUIForeverNavDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverNavDB, DEFAULTS)
     if ns.InitCompass then ns.InitCompass() end
     if ns.ApplyBeacon then ns.ApplyBeacon() end
     if ns.InitWaypoints then ns.InitWaypoints() end
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /dway always; /way too, unless another addon (TomTom) already has it
 SLASH_DECKNAVWAY1 = "/dway"

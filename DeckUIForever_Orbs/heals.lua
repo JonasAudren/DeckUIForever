@@ -27,8 +27,8 @@ local D = DeckUIForever
 local DISPEL_FILTER = "HARMFUL|" .. (AuraUtil and AuraUtil.AuraFilters
     and AuraUtil.AuraFilters.RaidPlayerDispellable or "RAID")
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
-local function Ask(v) if Secret(v) then return nil end return v end
+local Secret = D.IsSecret
+local Ask = D.Ask
 
 -- you and your party, for the round out of a fight
 local PARTY = { "player", "party1", "party2", "party3", "party4" }

@@ -30,7 +30,7 @@ local WHITE = "Interface\\Buttons\\WHITE8x8"
 local NUM_BLIZZARD = 4
 local GOLD = { 1, 0.82, 0.3 }
 
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain = D.Plain
 
 -- roll type -> label and art: retail's atlas when the client has it,
 -- else the old file every client still carries
@@ -424,36 +424,11 @@ end
 -------------------------------------------------------------------
 -- Blizzard's roll frames out of sight
 -------------------------------------------------------------------
-local faded = false
-local hooked = {}
-local mouseBefore = {}
-local function NoMouse(frame, on)
-    if frame.EnableMouse and frame.IsMouseEnabled then
-        if not on then
-            if mouseBefore[frame] == nil then mouseBefore[frame] = frame:IsMouseEnabled() end
-            frame:EnableMouse(false)
-        elseif mouseBefore[frame] ~= nil then
-            frame:EnableMouse(mouseBefore[frame])
-            mouseBefore[frame] = nil
-        end
-    end
-    for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child, on) end
-end
-
+-- alpha 0 held through Blizzard's own fades, the mouse off down each
+-- frame's tree; off gives both back (D.HoldFaded in core.lua)
 local function SetBlizzardFaded(state)
-    faded = state
     for i = 1, NUM_BLIZZARD do
-        local f = _G["GroupLootFrame" .. i]
-        if f then
-            if not hooked[f] then
-                hooked[f] = true
-                hooksecurefunc(f, "SetAlpha", function(self, alpha)
-                    if faded and alpha ~= 0 then self:SetAlpha(0) end
-                end)
-            end
-            f:SetAlpha(state and 0 or 1)
-            NoMouse(f, not state)
-        end
+        D.HoldFaded(_G["GroupLootFrame" .. i], state, true)
     end
 end
 

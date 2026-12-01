@@ -20,13 +20,7 @@ local D = DeckUIForever
 -- remembers when the weekly reset comes, so a character not seen since
 -- then is shown as reset rather than with last week's numbers.
 -------------------------------------------------------------------
-local function Plain(...)
-    if not issecretvalue then return true end
-    for i = 1, select("#", ...) do
-        if issecretvalue((select(i, ...))) then return false end
-    end
-    return true
-end
+local Plain = D.Plain
 
 local function CharKey()
     return UnitName("player") .. "-" .. GetRealmName()
@@ -181,20 +175,7 @@ ev:SetScript("OnEvent", function(_, event)
     end
 end)
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- the hub's key binding and minimap button call this
 D.weekToggle = function() if ns.Toggle then ns.Toggle() end end

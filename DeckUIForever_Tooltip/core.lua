@@ -47,13 +47,7 @@ function ns.DeviceDB()
 end
 
 -- a value we may compare, concatenate or do arithmetic with
-function ns.Plain(...)
-    if not issecretvalue then return true end
-    for i = 1, select("#", ...) do
-        if issecretvalue((select(i, ...))) then return false end
-    end
-    return true
-end
+ns.Plain = D.Plain
 
 -------------------------------------------------------------------
 -- Look: a dark square with a thin edge instead of Blizzard's frame
@@ -190,9 +184,7 @@ end
 -------------------------------------------------------------------
 local function Init()
     DeckUIForeverTooltipDB = DeckUIForeverTooltipDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverTooltipDB[k] == nil then DeckUIForeverTooltipDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverTooltipDB, DEFAULTS)
     D.MakeMovable(anchor, "Tooltip", DeckUIForeverTooltipDB)
 
     for _, name in ipairs(STYLED) do
@@ -213,20 +205,7 @@ local function Init()
     if ns.InitExtras then ns.InitExtras() end
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /decktip opens the Tooltip tab; /decktip debug prints what it sees.
 SLASH_DECKTOOLTIP1 = "/decktip"

@@ -27,7 +27,9 @@
   module was never built; the action bars are the Bars module, the Steam
   Deck keeps Blizzard's controller bars (in our look with the Pad module).
 - Behind the scenes: about 550 lines of code from retail and Mists of
-  Pandaria and from the removed windows taken out.
+  Pandaria and from the removed windows taken out, and the small helpers
+  every module carried a copy of now live once in the hub (about 230
+  lines less).
 
 ## 1.6.1
 

@@ -380,9 +380,7 @@ ev:SetScript("OnEvent", function(self, event, name)
     if name ~= ADDON then return end
     self:UnregisterEvent("ADDON_LOADED")
     DeckUIForeverPadDB = DeckUIForeverPadDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverPadDB[k] == nil then DeckUIForeverPadDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverPadDB, DEFAULTS)
     if not ns.Apply() then
         print("DeckUIForever Pad: Blizzard's controller action bar was not found - nothing to dress.")
     end

@@ -38,11 +38,7 @@ local TAPPED = { 0.55, 0.55, 0.55 }
 local LEVEL_PLAIN = { 0.9, 0.85, 0.7 }
 local LEVEL_SKULL = { 1, 0.1, 0.1 }
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
-local function Ask(v)
-    if Secret(v) then return nil end
-    return v
-end
+local Secret, Ask = D.IsSecret, D.Ask
 
 -------------------------------------------------------------------
 -- Our plates, pooled

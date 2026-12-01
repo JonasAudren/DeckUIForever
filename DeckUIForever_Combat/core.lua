@@ -30,7 +30,7 @@ local DEFAULTS = {
 ns.pieces = {}
 ns.WHITE = "Interface\\Buttons\\WHITE8x8"
 
-function ns.Secret(v) return issecretvalue and issecretvalue(v) or false end
+ns.Secret = D.IsSecret
 
 -- A flat bar in the look of the FF frames: a dark edge, a dark track, a
 -- plain fill; `bar.left` and `bar.right` are its two texts.
@@ -94,9 +94,7 @@ local function Init()
     if ready then return end
     ready = true
     DeckUIForeverCombatDB = DeckUIForeverCombatDB or {}
-    for k, v in pairs(DEFAULTS) do
-        if DeckUIForeverCombatDB[k] == nil then DeckUIForeverCombatDB[k] = v end
-    end
+    D.FillDefaults(DeckUIForeverCombatDB, DEFAULTS)
     for _, piece in pairs(ns.pieces) do
         if piece.Init then piece.Init() end
     end
@@ -111,19 +109,7 @@ local function Init()
     ns.Apply()
 end
 
-local ev = CreateFrame("Frame")
-if IsLoggedIn() then
-    ev:RegisterEvent("ADDON_LOADED")
-    ev:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    ev:RegisterEvent("PLAYER_LOGIN")
-    ev:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)
 
 -- /df combat
 function D.PrintCombat()

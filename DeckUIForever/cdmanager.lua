@@ -250,10 +250,7 @@ local TRACKED = { "BuffBarCooldownViewer", "BuffIconCooldownViewer" }
 local SCAN_EVERY = 5
 local scan = { time = -100, stamp = 0, shown = {} }
 
-local function Plain(v)
-    if issecretvalue and issecretvalue(v) then return nil end
-    return v
-end
+local Plain = D.Ask   -- the value, or nil when it is secret
 
 local function Info(cooldownID)
     if not (C_CooldownViewer and C_CooldownViewer.GetCooldownViewerCooldownInfo) then return nil end

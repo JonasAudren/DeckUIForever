@@ -89,34 +89,11 @@ end)
 -- The override bar (vehicles with their own bar, some quests): our
 -- Action Bar 1 pages to it, so Blizzard's is faded while bar 1 is ours
 -------------------------------------------------------------------
-local mouseBefore = {}
-local function NoMouse(frame, on)
-    if frame.EnableMouse and frame.IsMouseEnabled then
-        if not on then
-            if mouseBefore[frame] == nil then mouseBefore[frame] = frame:IsMouseEnabled() end
-            frame:EnableMouse(false)
-        elseif mouseBefore[frame] ~= nil then
-            frame:EnableMouse(mouseBefore[frame])
-            mouseBefore[frame] = nil
-        end
-    end
-    for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child, on) end
-end
-
-local overrideHooked, overrideFaded = false, false
 function ns.SetOverrideBarFaded(state)
     local override = _G.OverrideActionBar
     if not override then return end
-    if not overrideHooked then
-        overrideHooked = true
-        -- whatever Blizzard sets, a faded bar stays at 0
-        hooksecurefunc(override, "SetAlpha", function(self, alpha)
-            if overrideFaded and alpha ~= 0 then self:SetAlpha(0) end
-        end)
-    end
-    overrideFaded = state and true or false
-    override:SetAlpha(state and 0 or 1)
-    NoMouse(override, not state)
+    -- whatever Blizzard sets, a faded bar stays at 0, its mouse off
+    D.HoldFaded(override, state and true or false, true)
 end
 
 -------------------------------------------------------------------

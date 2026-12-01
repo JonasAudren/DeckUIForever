@@ -1504,7 +1504,21 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   guide/journey options, delve spells, `ns.WatchWidgetSet`/`sections`; Nav's Mists branches, compass `FlatBox` (now
   `D.FlatBox`), `ns.ActivateWaypoint`/`RemoveWaypoint`; Questing `ns.OutOfCombat`, `Chains.Before/Count`, `Data.Trivial`,
   `Own.Line`; `D.CooldownManagerStamp`, `D.ModuleState`; unused exports in Chat, Bags, Bars, Spec, Combat.
-  `D.ProfileCodec` stays (the outside-the-game test hook). Next: step 3, the hub building blocks.
+  `D.ProfileCodec` stays (the outside-the-game test hook). Committed as e055c70; owner's test: "alles passt".
+- **Step 3 (same day, owner: "weiter mit Schritt 3"; uncommitted, untested in game; all changed files parse)**: the hub's
+  core.lua has a block "Shared building blocks" - **use these, never a local copy, in new code**: `D.IsSecret(v)`,
+  `D.Plain(...)` (no argument secret), `D.Ask(v)` (value or nil), `D.GamepadStyle()`, `D.FillDefaults(db, defaults)`,
+  `D.WhenReady(addon, fn)` (a module's start: PLAYER_LOGIN or its own ADDON_LOADED), `D.AfterCombat(key, fn)`,
+  `D.NoMouse(frame, on)` (one shared weak table of saved mouse states), `D.HoldFaded(frame, on, mouse)` (alpha 0 held by a
+  SetAlpha post-hook and an OnShow hook), `D.Money(copper)`. Replaced: every Secret/Plain/Ask copy (Map keeps its
+  `v ~= nil` wrapper), the startup block of eleven modules (Spec's `ev` lost its PLAYER_LOGIN branch), the DEFAULTS loop in
+  Chat/Combat/Map/Nav/Pad/Tooltip (Questing's copies tables, kept), the faders of lootroll, mainmenu, Bars' override bar,
+  Chat's `Hold` (a wrapper, still `ns.Hold`), Combat's control and mirror; mainmenu and infobars wait through
+  `D.AfterCombat`; loot.lua's window box is `D.FlatBox`. **Left on purpose**: nameplates' `Cover` (an OnShow hook on
+  pooled nameplate frames is a risk), actionbars/editmode/gamepad combat waits (extra logic), Pad's texture `Fade`,
+  ahwatch/auction money formats, the colours named GOLD (they differ on purpose). New on Blizzard's GroupLootFrames,
+  MicroMenu, OverrideActionBar, the chat buttons and tabs, LossOfControlFrame and the mirror timers: the OnShow re-zero.
+  Next: step 4, the Orbs heal kit and one out-of-combat queue.
 
 ## Audit
 

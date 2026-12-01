@@ -195,52 +195,30 @@ end
 -------------------------------------------------------------------
 -- Blizzard's menu out of sight
 -------------------------------------------------------------------
-local faded, hooked = false, false
+local faded = false
 
--- Off down the tree, and back to what each frame had: switching on every
--- child gave the game menu button's notification overlay (a plain frame
--- above the button, frame level 100) the mouse, and it swallowed hover and
--- clicks on the button (owner's /fstack, 2026-10-26). Kept in our table.
-local mouseBefore = {}
-local function NoMouse(frame, on)
-    if frame.EnableMouse and frame.IsMouseEnabled then
-        if not on then
-            if mouseBefore[frame] == nil then mouseBefore[frame] = frame:IsMouseEnabled() end
-            frame:EnableMouse(false)
-        elseif mouseBefore[frame] ~= nil then
-            frame:EnableMouse(mouseBefore[frame])
-            mouseBefore[frame] = nil
-        end
-    end
-    for _, child in ipairs({ frame:GetChildren() }) do NoMouse(child, on) end
-end
-
+-- alpha 0 held through Blizzard's own fades, the mouse off down the
+-- menu's tree and back to what each frame had (D.HoldFaded / D.NoMouse
+-- in core.lua: switching on every child once gave the game menu
+-- button's notification overlay the mouse, owner's /fstack 2026-10-26)
 local function SetBlizzardFaded(state)
     local menu = _G.MicroMenu
     if not menu then return end
-    if not hooked then
-        hooked = true
-        hooksecurefunc(menu, "SetAlpha", function(self, alpha)
-            if faded and alpha ~= 0 then self:SetAlpha(0) end
-        end)
-    end
     faded = state
-    menu:SetAlpha(state and 0 or 1)
-    NoMouse(menu, not state)
+    D.HoldFaded(menu, state, true)
 end
 
 -------------------------------------------------------------------
 -- Switching
 -------------------------------------------------------------------
-local pending = false
 local ticker
 
 function D.ApplyMainMenu()
+    -- in a fight: once more when it ends
     if InCombatLockdown() then
-        pending = true
+        D.AfterCombat("mainMenu", D.ApplyMainMenu)
         return
     end
-    pending = false
     local on = DeckUIForeverDB.mainMenu and true or false
     if on and #buttons == 0 then
         for _, name in ipairs(BUTTONS) do
@@ -269,12 +247,7 @@ end
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
-        D.MakeMovable(bar, "Main menu", DeckUIForeverDB)
-        D.ApplyMainMenu()
-    elseif pending then
-        D.ApplyMainMenu()
-    end
+ev:SetScript("OnEvent", function()
+    D.MakeMovable(bar, "Main menu", DeckUIForeverDB)
+    D.ApplyMainMenu()
 end)

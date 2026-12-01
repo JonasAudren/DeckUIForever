@@ -51,7 +51,7 @@ move:SetOffset(0, 6)
 move:SetDuration(0.6)
 move:SetSmoothing("IN_OUT")
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
+local Secret = D.IsSecret
 
 local function Colour()
     local attackable = UnitCanAttack("player", "target")

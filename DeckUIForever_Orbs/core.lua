@@ -130,7 +130,7 @@ end
 -- readable number the estimate stays away; where that number is secret
 -- both draw on top of each other from the same start. Heals of others
 -- come from the game's prediction alone. `/orbs heals` reports each cast.
-local function Secret(v) return issecretvalue and issecretvalue(v) or false end
+local Secret = D.IsSecret
 
 local predicted = {}   -- the health bars that carry a prediction
 local sent             -- the last cast sent: { name, guid }

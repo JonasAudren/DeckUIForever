@@ -26,7 +26,7 @@ local D = DeckUIForever
 local W, ROW, ICON, PAD = 250, 34, 28, 6
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain = D.Plain
 
 local function AutoLoot()
     return GetCVarBool("autoLootDefault") ~= IsModifiedClick("AUTOLOOTTOGGLE")
@@ -68,19 +68,8 @@ win:SetPoint(unpack(win.defaultPoint))
 win:Hide()
 tinsert(UISpecialFrames, "DeckUIForeverLootWindow")
 
-do  -- a fill and four one-pixel lines, anchored only
-    local bg = win:CreateTexture(nil, "BACKGROUND", nil, -8)
-    bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.05, 0.05, 0.92)
-    for _, p in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
-                         { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-        local t = win:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(0.3, 0.3, 0.3, 1)
-        t:SetPoint(p[1])
-        t:SetPoint(p[2])
-        if p[3] then t:SetHeight(1) else t:SetWidth(1) end
-    end
-end
+-- a fill and four one-pixel lines, anchored only
+D.FlatBox(win, 0.92, 0.3)
 
 local title = win:CreateFontString(nil, "OVERLAY")
 title:SetFont(D.FONT, 13, "OUTLINE")

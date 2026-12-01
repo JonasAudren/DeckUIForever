@@ -23,7 +23,7 @@ local D = DeckUIForever
 local WEEKLY = Enum.QuestFrequency and Enum.QuestFrequency.Weekly
 local DAILY = Enum.QuestFrequency and Enum.QuestFrequency.Daily
 
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain = D.Plain
 
 -- Weeklies as in retail, and dailies too (owner's wish, 2026-10-27, in
 -- Mists: Classic lives on its dailies). Which dailies the game offers

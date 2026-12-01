@@ -64,13 +64,7 @@ local function db() return DeckUIForeverQuestingDB end
 ns.db = db
 
 -- a value we may compare or do arithmetic with
-function ns.Plain(...)
-    if not issecretvalue then return true end
-    for i = 1, select("#", ...) do
-        if issecretvalue((select(i, ...))) then return false end
-    end
-    return true
-end
+ns.Plain = D.Plain
 
 function ns.Print(text)
     print("|cffffd100DeckUIForever Questing:|r " .. text)
@@ -274,17 +268,4 @@ local function Init()
     if ns.InitQuestItem then ns.InitQuestItem() end
 end
 
-if IsLoggedIn() then
-    local loader = CreateFrame("Frame")
-    loader:RegisterEvent("ADDON_LOADED")
-    loader:SetScript("OnEvent", function(self, _, name)
-        if name == ADDON then
-            self:UnregisterEvent("ADDON_LOADED")
-            Init()
-        end
-    end)
-else
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", Init)
-end
+D.WhenReady(ADDON, Init)

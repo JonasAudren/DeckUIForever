@@ -32,6 +32,132 @@ function D.Money(copper)
     return GetMoneyString and GetMoneyString(copper, true) or (copper .. "c")
 end
 
+-------------------------------------------------------------------
+-- Shared building blocks (quality check 2026-12-01, step 3): the hub and
+-- every module used to carry their own copies of these.
+-------------------------------------------------------------------
+-- Secret values: the game hands some values to addons sealed in a fight
+-- or an instance; they may be passed on, never compared or computed with.
+function D.IsSecret(v)
+    return issecretvalue and issecretvalue(v) or false
+end
+
+-- true when none of the values is secret
+function D.Plain(...)
+    if not issecretvalue then return true end
+    for i = 1, select("#", ...) do
+        if issecretvalue((select(i, ...))) then return false end
+    end
+    return true
+end
+
+-- the value, or nil when it is secret
+function D.Ask(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+
+-- the game's controller style (Blizzard's gamepad UI) is on
+function D.GamepadStyle()
+    return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
+end
+
+-- fill a saved table's missing keys from a defaults table (one level)
+function D.FillDefaults(db, defaults)
+    for k, v in pairs(defaults) do
+        if db[k] == nil then db[k] = v end
+    end
+    return db
+end
+
+-- A module's start: fn runs once its SavedVariables are there - at
+-- PLAYER_LOGIN, or, for a module loaded later from the settings window,
+-- at its own ADDON_LOADED.
+function D.WhenReady(addon, fn)
+    local ev = CreateFrame("Frame")
+    if IsLoggedIn() then
+        ev:RegisterEvent("ADDON_LOADED")
+        ev:SetScript("OnEvent", function(self, _, name)
+            if name == addon then
+                self:UnregisterEvent("ADDON_LOADED")
+                fn()
+            end
+        end)
+    else
+        ev:RegisterEvent("PLAYER_LOGIN")
+        ev:SetScript("OnEvent", function(self)
+            self:UnregisterEvent("PLAYER_LOGIN")
+            fn()
+        end)
+    end
+end
+
+-- Run now, or - in a fight, where protected frames may not change - when
+-- it ends. One entry per key: the latest call for a key wins.
+local afterCombat = {}
+local afterCombatFrame
+function D.AfterCombat(key, fn)
+    if not InCombatLockdown() then
+        afterCombat[key] = nil
+        fn()
+        return false
+    end
+    afterCombat[key] = fn
+    if not afterCombatFrame then
+        afterCombatFrame = CreateFrame("Frame")
+        afterCombatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        afterCombatFrame:SetScript("OnEvent", function()
+            for k, f in pairs(afterCombat) do
+                afterCombat[k] = nil
+                f()
+            end
+        end)
+    end
+    return true
+end
+
+-- The mouse off a frame and its whole tree, and back to what each frame
+-- had (a child switched on blindly once swallowed the game menu button's
+-- clicks, owner's /fstack 2026-10-26).
+local mouseBefore = setmetatable({}, { __mode = "k" })
+function D.NoMouse(frame, on)
+    if frame.EnableMouse and frame.IsMouseEnabled then
+        if not on then
+            if mouseBefore[frame] == nil then mouseBefore[frame] = frame:IsMouseEnabled() end
+            frame:EnableMouse(false)
+        elseif mouseBefore[frame] ~= nil then
+            frame:EnableMouse(mouseBefore[frame])
+            mouseBefore[frame] = nil
+        end
+    end
+    if frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do D.NoMouse(child, on) end
+    end
+end
+
+-- A frame of Blizzard's held out of sight while ours stands in: alpha 0
+-- held by a SetAlpha post-hook and on show (Blizzard sets alpha itself
+-- while it fades), optionally the mouse off down its tree. Nothing is
+-- written onto Blizzard's frame; off puts alpha and mouse back.
+local held, holdHooked = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+function D.HoldFaded(frame, on, mouse)
+    if not frame then return end
+    held[frame] = on and true or nil
+    if on and not holdHooked[frame] then
+        holdHooked[frame] = true
+        hooksecurefunc(frame, "SetAlpha", function(self, alpha)
+            if held[self] and alpha ~= 0 then self:SetAlpha(0) end
+        end)
+        if frame.HookScript then
+            frame:HookScript("OnShow", function(self)
+                if held[self] then self:SetAlpha(0) end
+            end)
+        end
+    end
+    frame:SetAlpha(on and 0 or 1)
+    if mouse then D.NoMouse(frame, not on) end
+end
+
 -- A round mask over the whole frame: add it to every texture that should
 -- be cut to a circle (orbs, rings, spec buttons, auras).
 function D.RoundMask(frame)
