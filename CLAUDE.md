@@ -1518,7 +1518,20 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   pooled nameplate frames is a risk), actionbars/editmode/gamepad combat waits (extra logic), Pad's texture `Fade`,
   ahwatch/auction money formats, the colours named GOLD (they differ on purpose). New on Blizzard's GroupLootFrames,
   MicroMenu, OverrideActionBar, the chat buttons and tabs, LossOfControlFrame and the mirror timers: the OnShow re-zero.
-  Next: step 4, the Orbs heal kit and one out-of-combat queue.
+  Committed as 7b7b534; owner's test: "alles passt".
+- **Step 4 (same day, owner: "weiter mit Schritt 4"; uncommitted, untested in game; all changed files parse)**:
+  **one combat queue in Orbs** - layout.lua's `ns.OutOfCombat(kind, fn)` now also takes partyheal.lua's cast buttons
+  (`"partyHealSecure"` -> `SecureAll`) and buffcheck.lua's rows and spells (`"buffCheckRows"`, `"buffCheckSpells"`); their
+  `pending*` flags and REGEN branches are gone, `ns.CombatWaiting(kind)` answers the debug prints. **The heal kit**:
+  Orbs core.lua has `ns.PARTY_UNITS` (was heals `PARTY`, padheal `UNITS`, enemies `GROUP`) and `ns.DISPEL_FILTER` (heals,
+  raid; `ns.HOT_DISPEL_FILTER` stays as an alias); debuffs.lua has `ns.SpellName/SpellIcon/Known/ListKey/RankIDs` (heals.lua
+  keeps local aliases), `ns.EachListedSpell(text, fn)` (heals `CustomList`, padheal `ReadSpells`), `ns.SpellCooldown(spell,
+  objects)` (heals `EntryCooldown`, padheal `SlotCooldown`), `ns.RoundCooldown(parent, alpha, reverse, size)`,
+  `ns.KeyGlyph(parent, key, size, fallback)` (partyheal `Glyph`/`KeyPicture`, padheal's bar; the round tag's picture is
+  still its own). padheal's `FriendKeys`/`ShiftKeys` are `ModifierKeys(friend)`. `ns.HotTopRank` keeps its own walk.
+  **BuffState** reads a unit's HELPFUL list once per frame (`Scan`, cache `scans`, dropped on that unit's UNIT_AURA and
+  wiped on REGEN_DISABLED/ENABLED and GROUP_ROSTER_UPDATE), the answers unchanged. Next: step 5, the shared slot look
+  (Bars, totem bar, Pad).
 
 ## Audit
 

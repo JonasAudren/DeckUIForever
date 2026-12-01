@@ -41,9 +41,8 @@ local VISIBILITY = "custom [group:raid] show; hide"
 local CLASS_ORDER = "WARRIOR,DEATHKNIGHT,PALADIN,MONK,PRIEST,SHAMAN,DRUID,ROGUE,MAGE,WARLOCK,HUNTER,DEMONHUNTER,EVOKER"
 local HP_TAGS = { percent = "[perhp]%", short = "[deck:hpshort]" }
 
--- debuffs only you can dispel: Blizzard's own filter name where it has one
-local DISPEL_FILTER = "HARMFUL|" .. (AuraUtil and AuraUtil.AuraFilters
-    and AuraUtil.AuraFilters.RaidPlayerDispellable or "RAID")
+-- debuffs only you can dispel (core.lua)
+local DISPEL_FILTER = ns.DISPEL_FILTER
 
 ns.raidTiles = {}
 

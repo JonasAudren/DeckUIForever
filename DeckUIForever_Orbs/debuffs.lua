@@ -51,6 +51,45 @@ function ns.IconRim(parent, r, g, b, a)
     return ns.RoundIcon(tex)
 end
 
+-- A round Cooldown frame: the swipe is the round mask, no edge, no bling,
+-- the game's countdown numbers shown. alpha: the swipe's darkness;
+-- reverse: the dark part grows as Blizzard's buff frame runs it; size:
+-- the countdown font's (none: the client's). Points, level and mouse are
+-- the caller's.
+function ns.RoundCooldown(parent, alpha, reverse, size)
+    local cd = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
+    cd:SetSwipeTexture(D.MASK)
+    cd:SetSwipeColor(0, 0, 0, alpha)
+    cd:SetDrawEdge(false)
+    cd:SetDrawBling(false)
+    if reverse then cd:SetReverse(true) end
+    cd:SetHideCountdownNumbers(false)
+    if size and cd.SetCountdownFont and ns.CountdownFont then cd:SetCountdownFont(ns.CountdownFont(size)) end
+    return cd
+end
+
+-- Blizzard's picture of a gamepad key (InputIconTextureFrameTemplate),
+-- `size` square. Without the template (or the key) the `fallback` letters
+-- in our font on a plain frame; without a fallback nil. Points, level,
+-- alpha and mouse are the caller's.
+function ns.KeyGlyph(parent, key, size, fallback)
+    local ok, g = pcall(CreateFrame, "Frame", nil, parent, "InputIconTextureFrameTemplate")
+    if ok and g and g.SetInputKey and key then
+        g:SetInputKey(key)
+    elseif fallback then
+        g = CreateFrame("Frame", nil, parent)
+        local t = g:CreateFontString(nil, "OVERLAY")
+        t:SetFont(ns.FONT, 11, "OUTLINE")
+        t:SetPoint("CENTER")
+        t:SetTextColor(1, 1, 1)
+        t:SetText(fallback)
+    else
+        return nil
+    end
+    g:SetSize(size, size)
+    return g
+end
+
 -- The engine's button as a round icon, made once and handed every piece
 -- it fills: the icon, the cooldown (its swipe is the round mask, so the
 -- clock closes as a circle, reversed as Blizzard's buff frame runs it -
@@ -66,15 +105,8 @@ function ns.AuraIconButton(button, size)
     local icon = ns.RoundIcon(button:CreateTexture(nil, "ARTWORK"))
     icon:SetAllPoints(button)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    local cd = ns.RoundCooldown(button, 0.75, true, size)
     cd:SetAllPoints(button)
-    cd:SetSwipeTexture(D.MASK)
-    cd:SetSwipeColor(0, 0, 0, 0.75)
-    cd:SetDrawEdge(false)
-    cd:SetDrawBling(false)
-    cd:SetReverse(true)
-    cd:SetHideCountdownNumbers(false)
-    if cd.SetCountdownFont then cd:SetCountdownFont(ns.CountdownFont(size)) end
     -- the count above the swipe: on the cooldown frame, the topmost piece
     local count = cd:CreateFontString(nil, "OVERLAY")
     count:SetFont(ns.FONT, math.max(7, math.floor(size * 0.4)), "OUTLINE")
@@ -110,27 +142,30 @@ local LISTS = {
     PALADIN = { { id = 20185, known = 20165 }, { id = 20186, known = 20166 }, { id = 20188, known = 21082 } }, -- Judgement of Light (Seal of Light), of Wisdom (Seal of Wisdom), of the Crusader (Seal of the Crusader)
 }
 
-local function SpellName(id)
+-------------------------------------------------------------------
+-- The spell kit: shared with heals.lua, partyheal.lua and padheal.lua
+-------------------------------------------------------------------
+function ns.SpellName(id)
     return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
 end
 
-local function SpellIcon(id)
+function ns.SpellIcon(id)
     return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id)
 end
 
-local function Known(id)
+function ns.Known(id)
     return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) or false
 end
 
--- the list's key: the player's class
-local function ListKey()
+-- the lists' key: the player's class
+function ns.ListKey()
     return (select(2, UnitClass("player")))
 end
 
--- Every spell ID a row's slot should take: the list's IDs and each
--- spellbook entry of the same name (the ranks the character knows),
--- read the way actionbars.lua walks the spellbook.
-local function RankIDs(e, name)
+-- Every spell ID a slot should take: the list entry's IDs (e.id, e.known)
+-- and each spellbook entry of the same name (the ranks the character
+-- knows), read the way actionbars.lua walks the spellbook.
+function ns.RankIDs(e, name)
     local ids = { [e.id] = true }
     if e.known then ids[e.known] = true end
     if not (name and C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) then return ids end
@@ -148,6 +183,52 @@ local function RankIDs(e, name)
     end
     return ids
 end
+
+-- A list of the player's own (hotCustom, padHealSpells): names or IDs
+-- between commas. fn(token, id, info) for each non-empty token - id its
+-- number if it is one, info what C_Spell.GetSpellInfo says of it (nil for
+-- an unknown one); what to keep is the caller's.
+function ns.EachListedSpell(text, fn)
+    for token in text:gmatch("[^,;\n]+") do
+        token = strtrim(token)
+        if token ~= "" then
+            local id = tonumber(token)
+            fn(token, id, C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id or token))
+        end
+    end
+end
+
+-- What to hand a clock for a spell (name or ID): a duration object, or a
+-- table { start, duration } where there is none, or false - nothing to
+-- show, the global cooldown or a secret answer. LibActionButton's way:
+-- C_Spell.GetSpellCooldown for the flags, never the global cooldown.
+-- objects: whether the clock takes duration objects at all.
+function ns.SpellCooldown(spell, objects)
+    if not (C_Spell and C_Spell.GetSpellCooldown) then return false end
+    local Secret = D.IsSecret
+    local ok, info = pcall(C_Spell.GetSpellCooldown, spell)
+    if not ok or Secret(info) or type(info) ~= "table" then return false end
+    local gcd = info.isOnGCD
+    if not Secret(gcd) and gcd then return false end
+    local active = info.isActive
+    if not Secret(active) then
+        if active == false then return false end
+        if active == nil then
+            -- a client without the flag: the plain numbers decide
+            local d = info.duration
+            if Secret(d) or not d or d <= 1.5 then return false end
+        end
+    end
+    if objects and C_Spell.GetSpellCooldownDuration then
+        local ok2, object = pcall(C_Spell.GetSpellCooldownDuration, spell)
+        return ok2 and object or false
+    end
+    local start, d = info.startTime, info.duration
+    if Secret(start) or Secret(d) or not start or not d or d <= 0 then return false end
+    return { start, d }
+end
+
+local SpellName, SpellIcon, Known, ListKey, RankIDs = ns.SpellName, ns.SpellIcon, ns.Known, ns.ListKey, ns.RankIDs
 
 -- the rows of this class you can use: { name, icon, id, ids }, and every
 -- ID of them for the exclusions

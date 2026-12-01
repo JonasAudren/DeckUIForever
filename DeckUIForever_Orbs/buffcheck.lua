@@ -50,8 +50,6 @@ local rows = {}       -- every party row that carries the slots
 local entries = {}
 local started = false
 local on              -- buffCheck and the party list, read once
-local pendingRows = false     -- a row made in a fight waits for its buttons
-local pendingSpells = false
 local size            -- the icon size the buttons were made with
 
 local Ask = D.Ask
@@ -135,8 +133,7 @@ end
 -- which buffs, and every row's buttons; out of a fight only. A list of
 -- another length moves the row's debuff icons, which stand after it.
 local function ApplySpells()
-    if InCombatLockdown() then pendingSpells = true return end
-    pendingSpells = false
+    if InCombatLockdown() then ns.OutOfCombat("buffCheckSpells", ApplySpells) return end
     local before = #entries
     entries = ns.HotBuffEntries and ns.HotBuffEntries() or {}
     for _, row in ipairs(rows) do Spells(row) end
@@ -144,8 +141,7 @@ local function ApplySpells()
 end
 
 local function BuildWaiting()
-    if InCombatLockdown() then return end
-    pendingRows = false
+    if InCombatLockdown() then ns.OutOfCombat("buffCheckRows", BuildWaiting) return end
     for _, row in ipairs(rows) do BuildSlots(row) end
 end
 
@@ -203,10 +199,7 @@ local function Start()
     ev:RegisterEvent("GROUP_ROSTER_UPDATE")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:SetScript("OnEvent", function(_, event)
-        if event == "PLAYER_REGEN_ENABLED" then
-            if pendingRows then BuildWaiting() end
-            if pendingSpells then ApplySpells() end
-        elseif event == "SPELLS_CHANGED" then
+        if event == "SPELLS_CHANGED" then
             ApplySpells()
         end
         Update()
@@ -232,7 +225,7 @@ function ns.BuffCheckRow(row)
     row.DeckBuffCheck = {}
     rows[#rows + 1] = row
     if InCombatLockdown() then
-        pendingRows = true
+        ns.OutOfCombat("buffCheckRows", BuildWaiting)
     else
         BuildSlots(row)
     end
@@ -243,7 +236,7 @@ function ns.BuffCheckDebug()
     print(("DeckUIForever missing buffs on the party rows: %s (option %s, party list %s), %d rows, %d buffs of your class, icon %d px, in combat: %s%s."):format(
         ns.BuffCheckOn() and "on" or "off", DeckUIForeverOrbsDB.buffCheck and "on" or "off",
         DeckUIForeverOrbsDB.showParty and "on" or "off", #rows, #entries, Size(), tostring(InCombatLockdown()),
-        pendingRows and ", a row waits for the end of the fight" or ""))
+        ns.CombatWaiting("buffCheckRows") and ", a row waits for the end of the fight" or ""))
     for j, e in ipairs(entries) do
         print(("  %d. %s (id %s, casts %s), also counts: %s"):format(j, tostring(e.name), tostring(e.id),
             tostring(e.cast or e.id), table.concat(e.names or {}, ", ")))

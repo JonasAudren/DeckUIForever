@@ -128,7 +128,6 @@ local groups = {}        -- every slot group: the rows', their pets', the target
 local entries = {}       -- heals.lua's list (ns.HotEntries), the same table all session
 local ids = {}           -- every aura ID of the list, for the rows' buff icons
 local started = false
-local pending = false    -- the cast buttons want a look after the fight
 local laidFor = 0        -- the slot count the aura icons were placed for
 local loadedSize
 local cdDirty = true     -- the cooldown clocks want a fresh look: PaintAll takes it
@@ -485,10 +484,9 @@ end
 
 local function SecureAll()
     if InCombatLockdown() then
-        pending = true
+        ns.OutOfCombat("partyHealSecure", SecureAll)
         return
     end
-    pending = false
     for _, g in ipairs(groups) do Secure(g) end
     if ns.PartyHealPetTargets then ns.PartyHealPetTargets() end
 end
@@ -535,11 +533,9 @@ end
 -- Blizzard's picture of the key at the foot of the class icon; nil where
 -- the template is missing
 local function Glyph(row, key)
-    local ok, g = pcall(CreateFrame, "Frame", nil, row, "InputIconTextureFrameTemplate")
-    if not (ok and g and g.SetInputKey) then return nil end
-    g:SetInputKey(key)
+    local g = ns.KeyGlyph(row, key, 18)
+    if not g then return nil end
     g.key = key
-    g:SetSize(18, 18)
     g:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", -4, -4)
     g:SetFrameLevel(row:GetFrameLevel() + 8)
     g:SetAlpha(0)
@@ -781,18 +777,7 @@ end
 
 -- Blizzard's picture of a face button, or its letter in our font
 local function KeyPicture(row, def)
-    local ok, g = pcall(CreateFrame, "Frame", nil, row, "InputIconTextureFrameTemplate")
-    if ok and g and g.SetInputKey and def.glyph then
-        g:SetInputKey(def.glyph)
-    else
-        g = CreateFrame("Frame", nil, row)
-        local t = g:CreateFontString(nil, "OVERLAY")
-        t:SetFont(ns.FONT, 11, "OUTLINE")
-        t:SetPoint("CENTER")
-        t:SetTextColor(1, 1, 1)
-        t:SetText(def.short or "?")
-    end
-    g:SetSize(15, 15)
+    local g = ns.KeyGlyph(row, def.glyph, 15, def.short or "?")
     g:SetFrameLevel(row:GetFrameLevel() + 14)   -- above the cast button
     g:EnableMouse(false)
     g:SetAlpha(0)
@@ -860,13 +845,8 @@ end
 -------------------------------------------------------------------
 local function SlotCooldown(s)
     if s.cd then return s.cd end
-    local cd = CreateFrame("Cooldown", nil, s, "CooldownFrameTemplate")
+    local cd = ns.RoundCooldown(s, 0.8, false)   -- the font follows in StyleCooldown
     cd:EnableMouse(false)
-    cd:SetSwipeTexture(D.MASK)
-    cd:SetSwipeColor(0, 0, 0, 0.8)
-    cd:SetDrawEdge(false)
-    cd:SetDrawBling(false)
-    cd:SetHideCountdownNumbers(false)
     s.cd = cd
     return cd
 end
@@ -1097,7 +1077,6 @@ local function Start()
     end
     driver:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_REGEN_ENABLED" then
-            if pending then SecureAll() end
             Precreate()
             PrecreateRaid()
         elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" or event == "UNIT_PET" then
@@ -1155,7 +1134,7 @@ function ns.PartyHealRow(row)
         Fill(h.petGroup)
     end
     if InCombatLockdown() then
-        pending = true
+        ns.OutOfCombat("partyHealSecure", SecureAll)
     else
         Secure(h.group)
         if h.petGroup then
@@ -1181,7 +1160,7 @@ function ns.RaidHealTile(tile)
     })
     Fill(h.group)
     if InCombatLockdown() then
-        pending = true
+        ns.OutOfCombat("partyHealSecure", SecureAll)
     else
         Secure(h.group)
     end
@@ -1234,7 +1213,7 @@ function ns.PartyHealDebug()
     print(("DeckUIForever party heals: %d rows with slots, %d header buttons, %d slots (%d px), pets %s, target line %s, in combat: %s%s."):format(
         #rows, made, #entries, Size(), PetsOn() and "on" or "off",
         strip and (strip:IsShown() and "shown" or "hidden") or (StripWanted() and "not built" or "off"),
-        tostring(InCombatLockdown()), pending and ", cast buttons wait for the end of the fight" or ""))
+        tostring(InCombatLockdown()), ns.CombatWaiting("partyHealSecure") and ", cast buttons wait for the end of the fight" or ""))
     for i, e in ipairs(entries) do
         print(("  slot %d: %s (%s%s), casts %s"):format(i, tostring(e.name), tostring(e.kind),
             e.need and (", " .. e.need) or "", tostring(e.cast or e.name)))

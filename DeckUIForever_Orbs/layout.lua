@@ -392,7 +392,9 @@ ns.units  = {}
 -- The orbs are oUF's secure unit frames: their scale, showing and hiding
 -- (Enable/Disable) are blocked in combat, and the settings window can be
 -- opened there. Such a change is stored at once and applied when combat
--- ends; the latest one per kind wins.
+-- ends; the latest one per kind wins. The one queue of the module: the
+-- party list's heal buttons and the missing-buff buttons wait here too
+-- (quality check 2026-12-01, step 4; they had flags and frames of their own).
 -- The chat line is said only while the settings window is open: the same
 -- queue takes automatic re-applies (roster, spells, style switch), and the
 -- player changed nothing there (quality check 2026-12-01).
@@ -410,6 +412,11 @@ local function OutOfCombat(kind, fn)
 end
 
 ns.OutOfCombat = OutOfCombat
+
+-- for the debug prints: is a change of this kind waiting for the fight's end
+function ns.CombatWaiting(kind)
+    return deferred[kind] ~= nil
+end
 
 -- A group header makes a member's button the moment the member joins - in
 -- a fight too (owner 2026-11-11: a fourth party member mid-fight, "tried

@@ -24,14 +24,13 @@ local D = DeckUIForever
 -- HoT is the engine's own aura button (partyheal.lua), BuffState says
 -- "don't know" where the game keeps a name from us.
 -------------------------------------------------------------------
-local DISPEL_FILTER = "HARMFUL|" .. (AuraUtil and AuraUtil.AuraFilters
-    and AuraUtil.AuraFilters.RaidPlayerDispellable or "RAID")
+local DISPEL_FILTER = ns.DISPEL_FILTER   -- core.lua
 
 local Secret = D.IsSecret
 local Ask = D.Ask
 
--- you and your party, for the round out of a fight
-local PARTY = { "player", "party1", "party2", "party3", "party4" }
+-- you and your party, for the round out of a fight (core.lua)
+local PARTY = ns.PARTY_UNITS
 -------------------------------------------------------------------
 -- What each healer keeps up
 -------------------------------------------------------------------
@@ -94,42 +93,8 @@ local CASTS = {
     MAGE    = { Cure(475, CURSE) },                                           -- Remove Lesser Curse
 }
 
-local function SpellName(id)
-    return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
-end
-
-local function SpellIcon(id)
-    return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id)
-end
-
-local function Known(id)
-    return (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id)) or false
-end
-
-local function ListKey()
-    return (select(2, UnitClass("player")))
-end
-
--- every spell ID a slot should take: the list's IDs and each spellbook
--- entry of the same name (the ranks the character knows)
-local function RankIDs(e, name)
-    local ids = { [e.id] = true }
-    if e.known then ids[e.known] = true end
-    if not (name and C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) then return ids end
-    local bank = Enum.SpellBookSpellBank.Player
-    local spellType = Enum.SpellBookItemType and Enum.SpellBookItemType.Spell
-    for line = 1, C_SpellBook.GetNumSpellBookSkillLines() do
-        local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
-        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
-            local item = C_SpellBook.GetSpellBookItemInfo(i, bank)
-            if item and item.name == name and (not spellType or item.itemType == spellType) then
-                if item.spellID then ids[item.spellID] = true end
-                if item.actionID then ids[item.actionID] = true end
-            end
-        end
-    end
-    return ids
-end
+-- the spell kit (debuffs.lua): name, icon, known, the class, every rank's ID
+local SpellName, SpellIcon, Known, ListKey, RankIDs = ns.SpellName, ns.SpellIcon, ns.Known, ns.ListKey, ns.RankIDs
 
 -- The spell ID of the highest rank of `name` the character has, or
 -- `fallback`. A button that casts by name got a lower rank on Forever
@@ -195,25 +160,20 @@ local function CustomList(seen)
     wipe(customUnknown)
     local text = DeckUIForeverOrbsDB.hotCustom
     if type(text) ~= "string" then return end
-    for token in text:gmatch("[^,;\n]+") do
-        token = strtrim(token)
-        if token ~= "" then
-            local id = tonumber(token)
-            local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id or token)
-            if info and info.spellID and info.name and (not id or Known(id)) then
-                if not seen[info.name] then
-                    seen[info.name] = true
-                    local e = { id = info.spellID }
-                    local ids = RankIDs(e, info.name)
-                    for k in pairs(ids) do allIDs[k] = true end
-                    entries[#entries + 1] = { kind = "hot", name = info.name, id = info.spellID, ids = ids,
-                                              icon = info.iconID or SpellIcon(info.spellID), custom = true }
-                end
-            else
-                customUnknown[#customUnknown + 1] = token
+    ns.EachListedSpell(text, function(token, id, info)
+        if info and info.spellID and info.name and (not id or Known(id)) then
+            if not seen[info.name] then
+                seen[info.name] = true
+                local e = { id = info.spellID }
+                local ids = RankIDs(e, info.name)
+                for k in pairs(ids) do allIDs[k] = true end
+                entries[#entries + 1] = { kind = "hot", name = info.name, id = info.spellID, ids = ids,
+                                          icon = info.iconID or SpellIcon(info.spellID), custom = true }
             end
+        else
+            customUnknown[#customUnknown + 1] = token
         end
-    end
+    end)
 end
 
 -- The slots of a line, in this order (owner 2026-11-17: "zuerst Instant
@@ -272,19 +232,58 @@ end
 -- be the game's silence).
 -- the second and third value are for /orbs hots: how many buffs were read
 -- in the clear and how many were kept from us
+--
+-- The unit's buff list is read by index once per unit and frame (scans):
+-- the buff check asks per row and buff, Deck Heal's round per buff and
+-- member, all in the same frame. A scan is the list as read - each entry
+-- a name, or false for one kept from us - and `broken` where a read threw
+-- (the entries before it count). It is used for one GetTime() only (one
+-- frame) and dropped on UNIT_AURA for the unit and on the start and end of
+-- a fight, so every answer is the one a fresh read would give.
+local scans = {}
+local function Scan(unit)
+    local now = GetTime()
+    local scan = scans[unit]
+    if scan and scan.time == now then return scan end
+    scan = { time = now }
+    for i = 1, 40 do
+        local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok then scan.broken = true break end
+        if data == nil then break end
+        local name = not Secret(data) and data.name
+        if Secret(data) or Secret(name) or name == nil then
+            scan[#scan + 1] = false
+        else
+            scan[#scan + 1] = name
+        end
+    end
+    scans[unit] = scan
+    return scan
+end
+
+local scanWatch = CreateFrame("Frame")
+scanWatch:RegisterEvent("UNIT_AURA")
+scanWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
+scanWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
+scanWatch:RegisterEvent("GROUP_ROSTER_UPDATE")
+scanWatch:SetScript("OnEvent", function(_, event, unit)
+    if event == "UNIT_AURA" then
+        if unit and scans[unit] then scans[unit] = nil end
+    else
+        wipe(scans)
+    end
+end)
+
 local function BuffState(unit, e)
     for _, name in ipairs(e.names) do
         local ok, data = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, name, "HELPFUL")
         if ok and data ~= nil and not Secret(data) then return "there", 0, 0 end
     end
     if not C_UnitAuras.GetAuraDataByIndex then return nil, 0, 0 end
+    local scan = Scan(unit)
     local read, hidden = 0, 0
-    for i = 1, 40 do
-        local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
-        if not ok then return nil, read, hidden end
-        if data == nil then break end
-        local name = not Secret(data) and data.name
-        if Secret(data) or Secret(name) or name == nil then
+    for _, name in ipairs(scan) do
+        if name == false then
             hidden = hidden + 1
         else
             read = read + 1
@@ -293,6 +292,7 @@ local function BuffState(unit, e)
             end
         end
     end
+    if scan.broken then return nil, read, hidden end
     if hidden > 0 then return nil, read, hidden end
     if read == 0 and InCombatLockdown() then return nil, read, hidden end
     return "missing", read, hidden
@@ -316,28 +316,9 @@ ns.HotRemaining = Remaining   -- partyheal.lua's expiry warning
 
 -- what to hand the clock for this spell: a duration object, or a table
 -- { start, duration } where the client has no duration objects, or false
+-- (ns.SpellCooldown in debuffs.lua, asked by the spell's name)
 local function EntryCooldown(e)
-    if not (C_Spell and C_Spell.GetSpellCooldown) then return false end
-    local ok, info = pcall(C_Spell.GetSpellCooldown, e.name)
-    if not ok or Secret(info) or type(info) ~= "table" then return false end
-    local gcd = info.isOnGCD
-    if not Secret(gcd) and gcd then return false end
-    local active = info.isActive
-    if not Secret(active) then
-        if active == false then return false end
-        if active == nil then
-            -- a client without the flag: the plain numbers decide
-            local d = info.duration
-            if Secret(d) or not d or d <= 1.5 then return false end
-        end
-    end
-    if C_Spell.GetSpellCooldownDuration then
-        local ok2, object = pcall(C_Spell.GetSpellCooldownDuration, e.name)
-        return ok2 and object or false
-    end
-    local start, d = info.startTime, info.duration
-    if Secret(start) or Secret(d) or not start or not d or d <= 0 then return false end
-    return { start, d }
+    return ns.SpellCooldown(e.name, true)
 end
 
 ns.HotEntryCooldown = EntryCooldown   -- partyheal.lua's clocks

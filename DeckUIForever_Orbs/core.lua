@@ -54,6 +54,15 @@ end
 -- the aura containers' layout axes
 ns.FLOW = AnchorUtil.FlowLayoutAxis
 
+-- you and your party, in this order (heals.lua's round, padheal.lua's
+-- roles, enemies.lua's threat check)
+ns.PARTY_UNITS = { "player", "party1", "party2", "party3", "party4" }
+
+-- debuffs only you can dispel: Blizzard's own filter name where it has
+-- one (raid.lua, heals.lua as ns.HOT_DISPEL_FILTER)
+ns.DISPEL_FILTER = "HARMFUL|" .. (AuraUtil and AuraUtil.AuraFilters
+    and AuraUtil.AuraFilters.RaidPlayerDispellable or "RAID")
+
 ns.GLOW  = 0
 ns.glows = {}
 

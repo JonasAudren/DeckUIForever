@@ -101,7 +101,7 @@ local CASTS = {
     { key = "PAD4", glyph = GAMEPAD_FACE_TOP,    short = "Y" },
     { key = "PAD2", glyph = GAMEPAD_FACE_RIGHT,  short = "B" },
 }
-local UNITS = { "player", "party1", "party2", "party3", "party4" }
+local UNITS = ns.PARTY_UNITS   -- core.lua
 
 local Secret = D.IsSecret
 local function Opt(key) return DeckUIForeverOrbsDB[key] and true or false end
@@ -135,21 +135,15 @@ local TEST_SHIFT = "5"
 
 local GamepadStyle = D.GamepadStyle
 
-local function FriendKeys()
+-- the keys of a target modifier: friend true the friendly one (L), false
+-- the other - the button that switches to the second set while the layer
+-- is on (R); the two sides swap with the modifiers
+local function ModifierKeys(friend)
     local ok, swapped = pcall(C_CVar.GetCVarBool, "GamepadSwapTargetModifiers")
     swapped = ok and swapped and true or false
-    local a, b = GetBindingKey(swapped and "GAMEPADRIGHTTARGETMODIFIER" or "GAMEPADLEFTTARGETMODIFIER")
-    if not a then a = swapped and "PADRSHOULDER" or "PADLSHOULDER" end
-    return a, b
-end
-
--- the button that switches to the second set while the layer is on: the
--- other target modifier (R; L with the modifiers swapped)
-local function ShiftKeys()
-    local ok, swapped = pcall(C_CVar.GetCVarBool, "GamepadSwapTargetModifiers")
-    swapped = ok and swapped and true or false
-    local a, b = GetBindingKey(swapped and "GAMEPADLEFTTARGETMODIFIER" or "GAMEPADRIGHTTARGETMODIFIER")
-    if not a then a = swapped and "PADLSHOULDER" or "PADRSHOULDER" end
+    local left = friend ~= swapped
+    local a, b = GetBindingKey(left and "GAMEPADLEFTTARGETMODIFIER" or "GAMEPADRIGHTTARGETMODIFIER")
+    if not a then a = left and "PADLSHOULDER" or "PADRSHOULDER" end
     return a, b
 end
 
@@ -159,7 +153,7 @@ local function ApplyHold(on)
     wipe(holdKeys)
     if not on then return end
     local keys = {}
-    if Wanted("padHealModifier") and GamepadStyle() then keys = { FriendKeys() } end
+    if Wanted("padHealModifier") and GamepadStyle() then keys = { ModifierKeys(true) } end
     -- the hub's Deck test at the PC: Tab stands in for the button
     if D.DeckTestOn and D.DeckTestOn() then keys[#keys + 1] = TEST_HOLD end
     for _, key in ipairs(keys) do
@@ -321,31 +315,14 @@ for i, def in ipairs(CASTS) do
     s.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     -- the key's picture on the icon's lower right corner; without
     -- Blizzard's template (or its key names) the letter in our font
-    local ok, g = pcall(CreateFrame, "Frame", nil, s, "InputIconTextureFrameTemplate")
-    if ok and g and g.SetInputKey and def.glyph then
-        g:SetInputKey(def.glyph)
-    else
-        g = CreateFrame("Frame", nil, s)
-        local t = g:CreateFontString(nil, "OVERLAY")
-        t:SetFont(ns.FONT, 11, "OUTLINE")
-        t:SetPoint("CENTER")
-        t:SetTextColor(1, 1, 1)
-        t:SetText(def.short)
-    end
-    g:SetSize(16, 16)
+    local g = ns.KeyGlyph(s, def.glyph, 16, def.short)
     g:SetPoint("CENTER", s, "BOTTOMRIGHT", -2, 3)
     g:SetFrameLevel(s:GetFrameLevel() + 3)
     -- the spell's cooldown as a closing circle with the time (padHealFeedback)
-    local cd = CreateFrame("Cooldown", nil, s, "CooldownFrameTemplate")
+    local cd = ns.RoundCooldown(s, 0.8, false, ICON)
     cd:SetAllPoints(s)
     cd:EnableMouse(false)
-    cd:SetSwipeTexture(D.MASK)
-    cd:SetSwipeColor(0, 0, 0, 0.8)
-    cd:SetDrawEdge(false)
-    cd:SetDrawBling(false)
-    cd:SetHideCountdownNumbers(false)
     cd:SetFrameLevel(s:GetFrameLevel() + 1)
-    if cd.SetCountdownFont and ns.CountdownFont then cd:SetCountdownFont(ns.CountdownFont(ICON)) end
     s.cd = cd
     bar.slots[i] = s
 end
@@ -440,27 +417,15 @@ end
 local cdDirty = true
 local function SlotCooldown(s, spell)
     local cd = s.cd
-    if not (spell and C_Spell and C_Spell.GetSpellCooldown) then cd:Clear() return end
-    local id = spell.cast or spell.id
-    local ok, info = pcall(C_Spell.GetSpellCooldown, id)
-    if not ok or Secret(info) or type(info) ~= "table" then cd:Clear() return end
-    local gcd, active = info.isOnGCD, info.isActive
-    if not Secret(gcd) and gcd then cd:Clear() return end
-    if not Secret(active) then
-        if active == false then cd:Clear() return end
-        if active == nil then
-            local d = info.duration
-            if Secret(d) or not d or d <= 1.5 then cd:Clear() return end
-        end
+    -- ns.SpellCooldown (debuffs.lua), asked by the rank's ID
+    local answer = spell and ns.SpellCooldown(spell.cast or spell.id, cd.SetCooldownFromDurationObject ~= nil)
+    if not answer then
+        cd:Clear()
+    elseif type(answer) == "table" and answer[1] then
+        cd:SetCooldown(answer[1], answer[2])
+    elseif not pcall(cd.SetCooldownFromDurationObject, cd, answer) then
+        cd:Clear()
     end
-    if C_Spell.GetSpellCooldownDuration and cd.SetCooldownFromDurationObject then
-        local ok2, object = pcall(C_Spell.GetSpellCooldownDuration, id)
-        if not (ok2 and object and pcall(cd.SetCooldownFromDurationObject, cd, object)) then cd:Clear() end
-        return
-    end
-    local start, d = info.startTime, info.duration
-    if Secret(start) or Secret(d) or not start or not d or d <= 0 then cd:Clear() return end
-    cd:SetCooldown(start, d)
 end
 
 local function Feedback(unit, page)
@@ -852,20 +817,15 @@ local function ReadSpells()
     local max = SLOTS * (Opt("padHealR") and SETS or 1)
     local text = DeckUIForeverOrbsDB.padHealSpells
     if type(text) == "string" and strtrim(text) ~= "" then
-        for token in text:gmatch("[^,;\n]+") do
-            token = strtrim(token)
-            if token ~= "" then
-                local id = tonumber(token)
-                local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id or token)
-                if info and info.name and #spells < max then
-                    -- a name casts its highest rank; an ID is the rank the player picked
-                    spells[#spells + 1] = { name = info.name, id = info.spellID, icon = info.iconID,
-                        cast = id or (ns.HotTopRank and ns.HotTopRank(info.name, info.spellID)) }
-                elseif not (info and info.name) then
-                    unknown[#unknown + 1] = token
-                end
+        ns.EachListedSpell(text, function(token, id, info)
+            if info and info.name and #spells < max then
+                -- a name casts its highest rank; an ID is the rank the player picked
+                spells[#spells + 1] = { name = info.name, id = info.spellID, icon = info.iconID,
+                    cast = id or (ns.HotTopRank and ns.HotTopRank(info.name, info.spellID)) }
+            elseif not (info and info.name) then
+                unknown[#unknown + 1] = token
             end
-        end
+        end)
     end
     -- the class's own, and after a list of the player's what is still free:
     -- four names of his leave the second set to the class's spells
@@ -913,7 +873,7 @@ function ns.ApplyPadHeal()
         -- the second set's switch: R, and "5" while the hub's Deck test runs
         local k1, k2
         if on and Opt("padHealR") then
-            if GamepadStyle() then k1, k2 = ShiftKeys() end
+            if GamepadStyle() then k1, k2 = ModifierKeys(false) end
             if test then
                 if not k1 then k1 = TEST_SHIFT else k2 = TEST_SHIFT end
             end

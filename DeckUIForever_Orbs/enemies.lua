@@ -43,7 +43,7 @@ local POLL = 0.15
 local HOSTILE = { 0.9, 0.35, 0.3 }
 local NEUTRAL = { 0.95, 0.8, 0.2 }   -- reaction 4, yellow as in the game
 local TAPPED = { 0.5, 0.5, 0.5 }
-local GROUP = { "player", "party1", "party2", "party3", "party4" }
+local GROUP = ns.PARTY_UNITS
 local DOT_ICON, DOT_GAP, DOT_OTHERS = 22, 2, 4   -- the icon as shipped (dotScale scales it), the gap, your other debuffs
 local CAST_ICON, CAST_TEXT = 13, 96              -- the spell an enemy casts: its icon and the room for its name
 
