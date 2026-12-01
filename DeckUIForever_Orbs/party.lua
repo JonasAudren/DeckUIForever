@@ -420,15 +420,16 @@ function ns.ApplyPartyLayout()
     local header = ns.partyHeader
     if not header then return end
     local across = ns.DeviceDB().partyAcross
-    LayoutTest(across)
-    if across then
-        ns.partyHolder:SetSize(5 * W + 4 * GAP * 2, H + 24)
-    else
-        ns.partyHolder:SetSize(W, 5 * H + 4 * RowGap())
-    end
     for _, auras in ipairs(partyAuras) do AuraPoint(auras, across) end
     if ns.BuffCheckLayout then ns.BuffCheckLayout() end
+    -- the holder carries the secure header and the test rows: protected in a fight
     ns.OutOfCombat("partyLayout", function()
+        LayoutTest(across)
+        if across then
+            ns.partyHolder:SetSize(5 * W + 4 * GAP * 2, H + 24)
+        else
+            ns.partyHolder:SetSize(W, 5 * H + 4 * RowGap())
+        end
         -- one re-layout, not three: the last change, made after _ignore is
         -- cleared, is the one that runs it
         header:SetAttribute("_ignore", true)
@@ -442,8 +443,8 @@ end
 function ns.ApplyPartyScale()
     if not ns.partyHeader then return end
     local scale = ns.DeviceDB().partyScale or 1
-    ns.partyHolder:SetScale(scale)
     ns.OutOfCombat("partyScale", function()
+        ns.partyHolder:SetScale(scale)
         ns.partyHeader:SetScale(scale)
         for _, f in ipairs(testFrames) do f:SetScale(scale) end
         if ns.PartyHealScale then ns.PartyHealScale(scale) end   -- the target line above the list

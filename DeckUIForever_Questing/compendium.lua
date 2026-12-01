@@ -600,6 +600,16 @@ local function SetWaypoint(where)
         ns.Print("this map takes no waypoints.")
         return
     end
+    -- with Nav loaded the point goes into its list, under the NPC's name;
+    -- setting Blizzard's pin directly was taken back by Nav's route mode
+    -- and named "Zone 45.2 67.8" (quality check 2026-12-01)
+    if D.AddWaypoint then
+        local wp = D.AddWaypoint(mapID, where.x / 100, where.y / 100, where.name)
+        if not wp then return end   -- Nav said why (the list is full)
+        local route = DeckUIForeverNavDB and DeckUIForeverNavDB.routeMode
+        ns.Print(("%s: %s%s."):format(route and "added to the route" or "waypoint set", where.name, Place(where)))
+        return
+    end
     C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, where.x / 100, where.y / 100))
     C_SuperTrack.SetSuperTrackedUserWaypoint(true)
     ns.Print(("waypoint set: %s%s."):format(where.name, Place(where)))

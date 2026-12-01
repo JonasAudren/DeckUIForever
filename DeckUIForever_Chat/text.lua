@@ -56,7 +56,6 @@ local function OutsideLinks(text, fn)
     if pos <= #text then out[#out + 1] = fn(text:sub(pos)) end
     return table.concat(out)
 end
-ns.OutsideLinks = OutsideLinks
 
 local URL_CHARS = "[%w_%.%-/~%?=&#%%:%+@,;!]+"
 local function UrlLink(url)

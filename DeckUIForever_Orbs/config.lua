@@ -23,7 +23,6 @@ D.RegisterModule("Orbs", {
         loaded.style = loaded.style or DeckUIForeverOrbsDB.style or "orbs"
         loaded.buff = loaded.buff or DeckUIForeverOrbsDB.buffMaxDuration
         if loaded.xivCast == nil then loaded.xivCast = DeckUIForeverOrbsDB.xivCastCenter and true or false end
-        if loaded.hotHealer == nil then loaded.hotHealer = DeckUIForeverOrbsDB.hotHealer and true or false end
         if loaded.showPlayer == nil then loaded.showPlayer = DeckUIForeverOrbsDB.showPlayer ~= false end
         if loaded.showTarget == nil then loaded.showTarget = DeckUIForeverOrbsDB.showTarget ~= false end
         if loaded.healPrediction == nil then loaded.healPrediction = DeckUIForeverOrbsDB.healPrediction and true or false end
@@ -85,7 +84,7 @@ D.RegisterModule("Orbs", {
             D.NeedReload("orbs:buffDuration", v ~= loaded.buff)
         end, "Longer buffs, like food and flasks, stay off your frame. Needs a reload.")
 
-        f:Hint("Player, target, the buff bar, enemies, your debuffs and your HoTs have pages of their own below.")
+        f:Hint("Player, target, the buff bar, enemies and Deck Heal have pages of their own below.")
     end,
 })
 
@@ -302,13 +301,8 @@ D.RegisterModule("FrameToT", {
     end,
 })
 
--- The healer's counterpart (owner 2026-11-06), rebuilt around the party
--- on 2026-11-07: a line per party member - name, a round icon per heal
--- with a closing clock, the buffs on them - a stranger only while
--- targeted. heals.lua.
--- The buff window (buffcheck.lua, its own page "Missing buffs" from 1.5.4 to
--- 1.6.0) is gone since 2026-11-27: the missing buffs stand on the party
--- rows, their two settings on the Group page.
+-- The heals and the missing buffs stand on the party rows (partyheal.lua,
+-- buffcheck.lua); their settings are on the Group page.
 
 -- Deck Heal (owner 2026-11-11: "als Option und Unterfenster von HoTs ...
 -- alles muss ausschaltbar sein"): healing with the controller, a held key
@@ -321,7 +315,7 @@ D.RegisterModule("DeckHeal", {
         f:Hint("Heal with the controller, without mouse or target change. Hold a key: the D-pad picks a party member, the four face buttons cast a spell on them. Let go and every key is back to normal.")
         f:Label("The layer")
         f:Checkbox("Use Deck Heal", db, "padHeal", function() ns.ApplyPadHeal() end,
-            "While you hold the Deck Heal key: A, X, Y, B cast your four spells on the tank (on you in a group without one). D-pad left picks the healer, up, right, down the three damage dealers; press the picked member's direction again to go back to the tank. In a group without roles it starts on you and the D-pad picks party member 1 to 4. Your target stays as it is. Works in combat and without the HoT window. Off, nothing changes on your controller.")
+            "While you hold the Deck Heal key: A, X, Y, B cast your four spells on the tank (on you in a group without one). D-pad left picks the healer, up, right, down the three damage dealers; press the picked member's direction again to go back to the tank. In a group without roles it starts on you and the D-pad picks party member 1 to 4. Your target stays as it is. Works in combat. Off, nothing changes on your controller.")
         -- made with the longer text, so the page keeps room for two lines
         local NO_KEY = "No key yet: Options, Key Bindings, AddOns, \"Deck Heal: healing layer\"."
         local keyHint = f:Hint(NO_KEY)

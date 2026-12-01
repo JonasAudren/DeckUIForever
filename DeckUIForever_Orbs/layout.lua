@@ -65,6 +65,7 @@ ns.DEFAULTS = {
     hotStranger     = true,        -- a line above the list for a friendly target outside the group; /reload
     hotCooldown     = false,       -- a clock on a heal icon while its spell is on cooldown
     hotRegen        = false,      -- your mana regeneration (MP5) above the party list
+    hotExclude      = true,        -- your heal icons' spells leave the target frame's buff icons (heals.lua reads nil as on)
     buffCheck       = false,       -- the party rows (buffcheck.lua): the buffs of yours a member lacks, to click, in place of the ones you cast; /reload
     hotCustom       = "",          -- spells of your own, names or IDs between commas
     hotPets         = false,       -- a line under each row for that member's pet; /reload
@@ -94,7 +95,8 @@ ns.DEFAULTS = {
     buffBarEnchants = true,        -- temporary weapon enchants before the buffs
     buffBarCombatMax = 60,         -- in combat only buffs up to this many seconds; 0 = no limit
     buffBarCombatHide = false,     -- in combat no buffs at all (debuffs and enchants stay)
-    buffBarAllOut   = true,        -- out of combat every buff; off = the limit always
+    buffBarCombatKeep = false,     -- the bar ignores the combat limit and hiding
+    buffBarAllOut   = true,       -- out of combat every buff; off = the limit always
     buffRows        = 2,           -- 1-3 rows of buffs
     buffDebuffMax   = 8,           -- debuffs at most, 0-16
     buffBarTime     = true,        -- the time below each icon; /reload
@@ -391,13 +393,19 @@ ns.units  = {}
 -- (Enable/Disable) are blocked in combat, and the settings window can be
 -- opened there. Such a change is stored at once and applied when combat
 -- ends; the latest one per kind wins.
+-- The chat line is said only while the settings window is open: the same
+-- queue takes automatic re-applies (roster, spells, style switch), and the
+-- player changed nothing there (quality check 2026-12-01).
 local deferred = {}
 local function OutOfCombat(kind, fn)
     if not InCombatLockdown() then
         fn()
         return
     end
-    if not next(deferred) then print("DeckUIForever Orbs: takes effect after combat.") end
+    local panel = _G.DeckUIForeverPanel
+    if not next(deferred) and panel and panel:IsShown() then
+        print("DeckUIForever Orbs: takes effect after combat.")
+    end
     deferred[kind] = fn
 end
 

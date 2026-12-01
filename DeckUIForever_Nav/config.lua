@@ -20,9 +20,7 @@ D.RegisterModule("Nav", {
             "Hidden in instances, where the game gives no position. Move it with Move below.")
         f:More()
         f:Checkbox("Party members on the compass", db, "party", nothing)
-        if C_VignetteInfo then
-            f:Checkbox("Rares and treasures on the compass", db, "vignettes", nothing)
-        end
+        f:Checkbox("Rares and treasures on the compass", db, "vignettes", nothing)
         f:Basic()
         f:Checkbox("Target with arrow, distance and arrival time", db, "panel", nothing,
             "Move it with Move below.")

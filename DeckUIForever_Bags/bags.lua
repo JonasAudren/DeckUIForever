@@ -202,7 +202,7 @@ local function IsCategoryView()
 end
 
 -------------------------------------------------------------------
--- Settings that shape the grid (per device, like the Orbs and Cross sizes)
+-- Settings that shape the grid (per device, like the Orbs sizes)
 -------------------------------------------------------------------
 -- A bank tab holds 98 slots, which Blizzard shows as 14 x 7.
 local DEVICE_DEFAULTS = {
@@ -299,7 +299,6 @@ local function Sync()
         window:Hide()
     end
 end
-ns.SyncBags = Sync
 
 for _, fn in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags",
                       "OpenBackpack", "CloseBackpack", "ToggleBackpack",

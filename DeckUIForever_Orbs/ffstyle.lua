@@ -25,7 +25,6 @@ local WHITE = "Interface\\Buttons\\WHITE8x8"
 -- from their pages (ns.FrameSizeDB); the pet keeps the old ToT width
 local TOT_W = 140
 
--- a fill and four one-pixel lines, anchored only (never BackdropTemplate)
 -- Blizzard's status tracking bars (XP, reputation) out of sight while
 -- FFXIV's EXP bar stands in: faded, not parked (see the builder below)
 local statusFaded = {}
@@ -60,6 +59,7 @@ local function FadeStatusBars()
     end
 end
 
+-- a fill and four one-pixel lines, anchored only (never BackdropTemplate)
 local function Panel(frame, alpha)
     local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
@@ -160,7 +160,7 @@ end
 -------------------------------------------------------------------
 local MAX_POINTS = 10
 
-local function PointBars(self, count, width)
+local function PointBars(self, count)
     local points = {}
     for i = 1, count do
         local p = Bar(self, 10, 6)
@@ -222,13 +222,11 @@ end
 -- and per kind { pos, max, right, filter, debuff, stealable, filters,
 -- style, register, registerBuffs }; register puts the container into
 -- ns.targetDebuffs (the own-debuffs switch and debuffs.lua's exclusion),
--- registerBuffs into ns.targetBuffs (heals.lua's exclusion). Sets self.DeckBelow /
--- DeckAbove = the outermost line on each side, for whatever else wants to
--- hang there (debuffs.lua).
+-- registerBuffs into ns.targetBuffs (heals.lua's exclusion).
 local function AuraRows(self, width, spec)
     if not self.CreateAuras then return end
     local S = spec.size
-    local line, leftOpen, last, lastLine = { below = 0, above = 0 }, {}, {}, { below = -1, above = -1 }
+    local line, leftOpen = { below = 0, above = 0 }, {}
     for _, kind in ipairs(spec.order) do
         local e = spec[kind]
         if e.pos ~= "off" and e.max > 0 then
@@ -250,8 +248,6 @@ local function AuraRows(self, width, spec)
             })
             if e.register then table.insert(ns.targetDebuffs, { container = c, key = key }) end
             if e.registerBuffs then table.insert(ns.targetBuffs, { container = c, key = key, base = e.filters }) end
-            -- the outermost line: a kind sharing a line leaves the left-edge one in charge
-            if n > lastLine[side] then last[side], lastLine[side] = c, n end
             if right then
                 line[side], leftOpen[side] = n + 1, false
             else
@@ -259,7 +255,6 @@ local function AuraRows(self, width, spec)
             end
         end
     end
-    self.DeckBelow, self.DeckAbove = last.below, last.above
 end
 
 -- Your buffs and debuffs at the player bar, as the Player page says
@@ -331,7 +326,7 @@ local function BuildPlayer(self, unit)
     end
     self.Power = power
 
-    local points = PointBars(self, MAX_POINTS, inner)
+    local points = PointBars(self, MAX_POINTS)
     points.PostUpdate = function(element, cur, max, hasMaxChanged)
         if hasMaxChanged or not element.laidOut then
             element.laidOut = true
@@ -340,7 +335,7 @@ local function BuildPlayer(self, unit)
     end
     self.ClassPower = points
 
-    local runes = PointBars(self, 6, inner)
+    local runes = PointBars(self, 6)
     runes.colorSpec = true
     LayoutPoints(runes, 6, inner, power)
     self.Runes = runes
@@ -366,8 +361,7 @@ end
 -- Since the Target page (2026-10-28) each has its side (DeckUIForeverOrbsDB.targetDebuffs /
 -- targetBuffs: "below" the cast, "above" the bar, "off"), the buffs from the
 -- right edge (targetBuffsRight) or on a line of their own, icon size and
--- counts. self.DeckBelow / DeckAbove name the outermost line on each side,
--- for whatever else wants to hang there (debuffs.lua).
+-- counts.
 local function TargetAuraRows(self, width)
     AuraRows(self, width, {
         size = DeckUIForeverOrbsDB.targetAuraSize or 22, belowY = -28, aboveY = 4,   -- under the cast and its text; over the bar
@@ -653,8 +647,6 @@ end
 -- a bar of any length keeps round ends instead of a stretched shape.
 local CAP_L = "Interface\\AddOns\\DeckUIForever_Orbs\\textures\\bar_cap_left"
 local CAP_R = "Interface\\AddOns\\DeckUIForever_Orbs\\textures\\bar_cap_right"
-local XIV_PLAYER_W = 300
-local XIV_TARGET_W = 420
 local XIV_TOT_W = 150
 
 -- round both ends of a texture of the bar; grow reaches past the bar (the edge)
@@ -861,7 +853,7 @@ local function BuildPlayerXIV(self, unit)
     local anchor = CreateFrame("Frame", nil, self)
     anchor:SetSize(W, 1)
     anchor:SetPoint("TOPLEFT", 0, -(38 + hb))
-    local points = PointBars(self, MAX_POINTS, W)
+    local points = PointBars(self, MAX_POINTS)
     points.PostUpdate = function(element, cur, max, hasMaxChanged)
         if hasMaxChanged or not element.laidOut then
             element.laidOut = true
@@ -869,7 +861,7 @@ local function BuildPlayerXIV(self, unit)
         end
     end
     self.ClassPower = points
-    local runes = PointBars(self, 6, W)
+    local runes = PointBars(self, 6)
     runes.colorSpec = true
     LayoutPoints(runes, 6, W, anchor)
     self.Runes = runes

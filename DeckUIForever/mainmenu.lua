@@ -18,7 +18,7 @@ local D = DeckUIForever
 -- Blizzard's MicroMenu is faded, not parked: Blizzard moves it into the
 -- vehicle bar and to full-screen frames and back (MicroMenuBar_SetFull-
 -- ScreenFrame), so a parent of ours would not hold. Alpha 0 held by a
--- SetAlpha post-hook and the mouse off down its tree - the way the Cross
+-- SetAlpha post-hook and the mouse off down its tree - the way the Bars
 -- module fades the override bar. Nothing is written onto Blizzard's frames.
 -------------------------------------------------------------------
 local SIZE, GAP = 24, 1   -- tighter and smaller after the first look (owner, 2026-10-09)

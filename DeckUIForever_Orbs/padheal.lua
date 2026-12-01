@@ -39,15 +39,14 @@ local oUF = ns.oUF
 --   DeckHealCast1-4  SecureActionButtonTemplate, type spell. The spell is
 --                    set by us out of a fight only (ApplySpells); the unit
 --                    changes in the restricted environment alone.
--- None of them is a child of the HoT window, so the window is not
--- protected by this and the layer runs with the window off as well.
+-- None of them is a child of a party list row, so no row is protected by
+-- this and the layer runs without the party list as well.
 --
 -- What shows is ours and unprotected, driven from the snippets through
 -- CallMethod: a small bar (the picked member's name, the four spells with
 -- their keys; padHealBar, movable "Deck Heal") and a gold frame around
--- the picked member's line in the HoT window (padHealFrame; made out of a
--- fight as a child of the line, alpha only afterwards - the line may be
--- protected by the click-to-cast mode).
+-- the picked member's party list row (padHealFrame; partyheal.lua's ring,
+-- a child of the row, alpha only - the row is protected).
 --
 -- Keys, all off or harmless until padHeal is ticked: padHeal (the layer
 -- itself; off, nothing is even created), padHealToggle (press to switch
@@ -198,7 +197,7 @@ local function Aim(on)
     if not (T and T.SetFilter and T.Enable and T.Disable and filters and filters.Friendly) then return end
     if not on then
         aiming = false
-        seen.aimOff = pcall(T.Disable)
+        pcall(T.Disable)
         return
     end
     if not (Wanted("padHealAim") and GamepadStyle()) then return end
@@ -266,7 +265,7 @@ local function ApplyPicks()
     end)
 end
 
--- for the HoT window's key pictures: the D-pad key that picks this member
+-- for the key pictures on the party list rows: the D-pad key that picks this member
 -- while Deck Heal is on; false for a member without one (the one the layer
 -- starts on), nil while Deck Heal is off
 function ns.PadHealGlyph(unit)
@@ -358,7 +357,7 @@ end
 -------------------------------------------------------------------
 -- Owner 2026-11-16 (picked from a list of ideas: "bau 1, 2 und 3"): what
 -- the eye needs in a fight sits at the bar in the middle of the screen, so
--- it need not go to the HoT window at the edge. padHealCockpit (on). A
+-- it need not go to the party list at the edge. padHealCockpit (on). A
 -- thin capsule under the name (fed secrets and all), and after the four
 -- spells two of the engine's aura containers on the picked member's token
 -- - one debuff you can remove (red rim), then your HoTs with their clocks.

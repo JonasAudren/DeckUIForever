@@ -97,12 +97,6 @@ local function SpellEntries(allSpellInfo)
     for _, s in ipairs(allSpellInfo or {}) do
         Add(s.spellID, s.spellName or s.name, s.spellIcon or s.icon)
     end
-    -- delves: the tiered entrance's active spells
-    if C_ScenarioInfo.IsTieredEntranceScenario and C_ScenarioInfo.IsTieredEntranceScenario() then
-        for _, spellID in ipairs(C_ScenarioInfo.GetTieredEntranceActiveSpells() or {}) do
-            Add(spellID)
-        end
-    end
     return entries
 end
 

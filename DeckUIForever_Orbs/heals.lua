@@ -238,20 +238,16 @@ local function Rebuild()
         end
     end
     CustomList(seen)
-    do
-        for _, e in ipairs(CASTS[ListKey()] or {}) do
-            local n = Known(e.id) and SpellName(e.id)
-            if n and not seen[n] then
-                seen[n] = true
-                entries[#entries + 1] = { kind = "cast", name = n, icon = SpellIcon(e.id), id = e.id,
-                                          need = e.need, types = e.types }
-            end
+    for _, e in ipairs(CASTS[ListKey()] or {}) do
+        local n = Known(e.id) and SpellName(e.id)
+        if n and not seen[n] then
+            seen[n] = true
+            entries[#entries + 1] = { kind = "cast", name = n, icon = SpellIcon(e.id), id = e.id,
+                                      need = e.need, types = e.types }
         end
     end
-    -- the missing buffs stood here as slots of kind "buff" until 2026-11-17
-    -- (hotBuffSlots); they have a window of their own now, buffcheck.lua,
-    -- which asks ns.HotBuffEntries and ns.HotBuffState below. What this file
-    -- still does for a "buff" entry is never reached.
+    -- the missing buffs are no entries here: buffcheck.lua puts them on the
+    -- party rows through ns.HotBuffEntries and ns.HotBuffState below
     for _, e in ipairs(entries) do e.cast = ns.HotTopRank(e.name, e.id) end
     ns.ApplyHotExclusion()
 end

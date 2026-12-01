@@ -214,7 +214,6 @@ end
 -- Asking
 -------------------------------------------------------------------
 function Chains.Of(questID) return chainOf[questID] end
-function Chains.Before(questID) return before[questID] or {} end
 function Chains.After(questID) return after[questID] or {} end
 
 -- "long" or "epic": the chains of that kind, longest first
@@ -249,10 +248,6 @@ function Chains.Progress(chain)
         end
     end
     return done, #chain.ids, at
-end
-
-function Chains.Count()
-    return #chains
 end
 
 -- our own links grow while you play: read again on the next open

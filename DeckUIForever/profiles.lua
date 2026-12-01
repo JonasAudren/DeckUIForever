@@ -45,7 +45,7 @@ local HUB_SKIP = {
     errors = true, errorSession = true, ahPrices = true, ahLastScan = true, ahWatchItems = true, ahHistory = true, alts = true, mailRecent = true,
     restockItems = true, barLayouts = true, editLayouts = true, apiProbe = true,
     -- this machine's state, and what is kept to be put back
-    device = true, deckTest = true, plateCVars = true, plateNameOnly = true, migratedCrossPC = true,
+    device = true, deckTest = true, plateCVars = true, plateNameOnly = true,
 }
 local MODULE_SKIP = {
     Spec = { groupSets = true },
@@ -359,7 +359,7 @@ function D.LoadProfile(name)
         local src = data[key]
         if type(src) == "table" and D.ModuleExists(key) then
             -- its saved table is the game's to load: the module first
-            if not ModuleLoaded(key) and DeckUIForeverDB.modules[key] and D.ModuleAllowed(key) then
+            if not ModuleLoaded(key) and DeckUIForeverDB.modules[key] then
                 D.LoadModule(key)
                 loadedNow = true
             end

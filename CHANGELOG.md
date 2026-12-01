@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+- Whisper windows: an invite button ("+") in the title bar. It invites
+  the one you whisper with; a Battle.net friend is invited on the
+  character they are playing.
+- Fixed: "Defaults" on the Navigation page deleted your saved waypoints.
+- Fixed: "Hide your HoTs from the target frame" showed as off on a new
+  setup while it was working.
+- Fixed: changing the party or raid layout or size in combat could be
+  blocked by the game; it now waits for the end of the fight.
+- Fixed: "takes effect after combat" stood in the chat during fights
+  though nothing had been changed. It shows only while the settings
+  window is open now.
+- Fixed: Open All in the mail and the restock showed gold as a plain
+  copper number ("12345c").
+- Fixed: a waypoint set in the quest compendium was lost with the
+  navigation's route mode on; it is added to the navigation's list now,
+  under the NPC's name.
+- Fixed: the bank with one bag per page showed an empty heading.
+- Fixed: the pets' lines on the party list never showed in a raid.
+- Fixed: Blizzard's breath and fatigue bars could come back beside ours.
+- The week button in the dock lost its badge (it counted Great Vault
+  slots, which Forever does not have).
+- Removed: the "Cross hotbar" placeholder page and module switch. The
+  module was never built; the action bars are the Bars module, the Steam
+  Deck keeps Blizzard's controller bars (in our look with the Pad module).
+- Behind the scenes: about 550 lines of code from retail and Mists of
+  Pandaria and from the removed windows taken out.
+
 ## 1.6.1
 
 - Group: "Missing buffs on the rows, to click" (Group page, needs our

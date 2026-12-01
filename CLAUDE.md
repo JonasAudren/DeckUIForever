@@ -1444,7 +1444,11 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   button "Windows back into the stack"); unplaced ones stack at the anchor. Secret sender: no window (counted in `/df chat`); secret
   text: handed to the window unread in a pcall, a note is kept in its place. Options `whispers` (on),
   `whisperWait` (off: new windows wait for PLAYER_REGEN_ENABLED), device key `whisperScale` (Deck 1.2). The
-  open/reuse/send/wait logic was run outside the game (lupa). **Open**: whether the events carry the Battle.net
+  open/reuse/send/wait logic was run outside the game (lupa). **Invite button (2026-12-01, owner: "in das
+  whisper fenster einen invite button einbauen"; owner's test the same day: "Getestet, geht")**: a "+" left of the "x" in the title bar,
+  `Invite(talk)` - `C_PartyInfo.InviteUnit` (fallback `InviteUnit`, pcall'd) with the sender's name, for a
+  Battle.net friend the WoW character from `C_BattleNet.GetAccountInfoByID(id).gameAccountInfo` (name-realm);
+  the result or the reason it failed is a note line in the window. **Open**: whether the events carry the Battle.net
   id where expected, whether a sent whisper is allowed from our edit box in an instance, how the windows sit
   on the Deck's screen.
   **tabs.lua (2026-11-25, owner: "dünne farbige Reiter über dem Chat ... nach der Farbe des Chats anordnen,
@@ -1474,6 +1478,33 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   whisper group out of "All" (no option; the Whisper tab lights up instead; untested in game). **Open**:
   whether the right click opens the menu, the bar over the combat log's filter row, and that
   `Clear` drops what the window held before the tabs were switched on.
+
+## Quality check (2026-12-01, owner: "prüfe das ganze Addon ... was man noch zusammenlegen kann")
+
+- `QUALITAET_BERICHT.md` (German): every Lua file read by four parallel readers, nothing run in game. Part 1 bugs,
+  part 2 dead code, part 3 what can be merged (hub building blocks `D.Secret`/`D.Plain`, `D.ModuleInit`,
+  `D.AfterCombat`, `D.HoldFaded`, `D.Outline`, `D.Window`, the shared slot look, the Orbs heal kit), part 4 the order.
+- **Step 1 done the same day (owner: "Ja, Schritt 1"; uncommitted, untested in game)**: Nav's `PAGE_RESET` keeps
+  `waypoints`; Orbs DEFAULTS got `hotExclude = true` and `buffBarCombatKeep = false`; party.lua/raid.lua set the holders'
+  size and scale and the party test layout inside `ns.OutOfCombat`; layout.lua's `OutOfCombat` prints its chat line only
+  while `DeckUIForeverPanel` is shown; **`D.Money(copper)`** in the hub's core.lua (the first shared helper; mail.lua and
+  restock.lua use it); merchant.lua's `SellJunkFromBags` (protected `UseContainerItem`) is gone, the fallback sells through
+  `SellAround`; the compendium's `SetWaypoint` goes through `D.AddWaypoint` when Nav is loaded; bank.lua's one-tab heading
+  is `TabTitle`; Week's dock badge (Great Vault) is gone; partyheal.lua's `PetUnit` maps `raidN` to `raidpetN`; Combat's
+  mirror.lua holds Blizzard's bars at alpha 0 by a post-hook as control.lua does.
+- **Step 2 done the same day (owner: "Gerüst raus" - Cross is not coming; uncommitted, untested in game; every changed
+  file parses)**: **Cross is gone from the hub** - `MODULE_ADDONS`/`MODULE_ORDER`, `D.MODULE_TITLES` (unused),
+  `D.ModuleAllowed` (it only gated Cross; its callers in core.lua, panel.lua's `ModuleState`, profiles.lua dropped it),
+  `crossDeckOnly`, `migratedCrossPC` (core.lua's login now sets `modules.Cross`, `crossDeckOnly`, `migratedCrossPC` to
+  nil), `D.SetCrossDeckOnly`, the pages `Cross`/`CrossController`, `PAGE_FRAMES`/`PAGE_RESET`/descriptions/`START_GROUPS`/
+  presets entries, the toc Notes, README. **Statements above about Cross as a future module are history.** Also removed:
+  Orbs `ns.HealPieces`/`HealPaint`/`PaintCalc`/`WatchCasts(everyone)`, ffstyle's `DeckBelow`/`DeckAbove` and `PointBars`'
+  width, `ns.BlizzardRaidHidden`; Week's retail collectors and rendering (`RetailTop`/`RetailRight`/`RetailCells`, vault,
+  `ns.Fmt` is `{ GREEN, GREY, Icon }`; `Snapshot` calls `ns.LearnWeeklies` and `ns.COLLECTORS` directly); Quests' hunt,
+  guide/journey options, delve spells, `ns.WatchWidgetSet`/`sections`; Nav's Mists branches, compass `FlatBox` (now
+  `D.FlatBox`), `ns.ActivateWaypoint`/`RemoveWaypoint`; Questing `ns.OutOfCombat`, `Chains.Before/Count`, `Data.Trivial`,
+  `Own.Line`; `D.CooldownManagerStamp`, `D.ModuleState`; unused exports in Chat, Bags, Bars, Spec, Combat.
+  `D.ProfileCodec` stays (the outside-the-game test hook). Next: step 3, the hub building blocks.
 
 ## Audit
 

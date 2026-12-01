@@ -328,11 +328,6 @@ function D.CooldownManagerShows(name)
     return name and scan.shown[name] or nil
 end
 
--- changes whenever the answer of CooldownManagerShows may have changed
-function D.CooldownManagerStamp()
-    return scan.stamp
-end
-
 -- every spell name Blizzard's data knows for this character, with the
 -- category it stands in by default; out of a fight, for /df cooldowns
 function D.CooldownManagerOffers()

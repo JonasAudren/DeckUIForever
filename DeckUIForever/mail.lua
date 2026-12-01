@@ -116,9 +116,7 @@ end
 local running = false
 local tookMoney, tookItems, itemOrder = 0, {}, {}
 
-local function Money(copper)
-    return GetCoinTextureString and GetCoinTextureString(copper) or (copper .. "c")
-end
+local Money = D.Money
 
 local function Summary()
     if not running then return end

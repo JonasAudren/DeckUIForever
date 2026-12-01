@@ -30,16 +30,31 @@ local ev = CreateFrame("Frame")
 
 local function On() return DeckUIForeverCombatDB.mirrorTimers and true or false end
 
--- Blizzard's bars: the container of the newer UI, or the three old frames
+-- Blizzard's bars: the container of the newer UI, or the three old frames.
+-- Held at 0 by a post-hook and on show, as control.lua does for the loss
+-- of control alert: a single SetAlpha(0) did not last there, and Blizzard's
+-- bars set their alpha while they fade (quality check 2026-12-01).
+local hooked = {}
+local function Hold(frame, alpha)
+    if not frame then return end
+    if faded and not hooked[frame] then
+        hooked[frame] = true
+        hooksecurefunc(frame, "SetAlpha", function(self, a)
+            if faded and a ~= 0 then self:SetAlpha(0) end
+        end)
+        frame:HookScript("OnShow", function(self)
+            if faded then self:SetAlpha(0) end
+        end)
+    end
+    frame:SetAlpha(alpha)
+end
+
 local function FadeBlizzard(on)
     if not on and not faded then return end
     faded = on
     local alpha = on and 0 or 1
-    if _G.MirrorTimerContainer then _G.MirrorTimerContainer:SetAlpha(alpha) end
-    for i = 1, MAX do
-        local frame = _G["MirrorTimer" .. i]
-        if frame then frame:SetAlpha(alpha) end
-    end
+    Hold(_G.MirrorTimerContainer, alpha)
+    for i = 1, MAX do Hold(_G["MirrorTimer" .. i], alpha) end
 end
 
 local function Layout()

@@ -98,7 +98,6 @@ local function Push(wp)
     end
     Refresh()
 end
-ns.ActivateWaypoint = Push
 
 local function Nearest(except)
     local best, bestD
@@ -126,7 +125,7 @@ end
 -- for the compass (compass.lua): the points and their place on a map
 ns.WaypointList = function() return list or {} end
 ns.WaypointPosOn = PosOn
--- for the other modules (the scenario guide's click)
+-- for the other modules (the Questing compendium)
 D.AddWaypoint = function(...) return ns.AddWaypoint(...) end
 
 local function Remove(wp)
@@ -144,7 +143,6 @@ local function Remove(wp)
         Refresh()
     end
 end
-ns.RemoveWaypoint = Remove
 
 function ns.ClearWaypoints()
     wipe(list)

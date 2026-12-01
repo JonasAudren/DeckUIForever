@@ -164,7 +164,6 @@ function ns.SetBarShown(state)
     bar:SetShown(state)
 end
 
-ns.HINT = "One round icon per talent group (dual talents, from level 40 at your trainer); click one to switch (not in combat). The active one has a gold ring. /spec toggles the bar, /df unlock moves it."
 
 -------------------------------------------------------------------
 -- Startup (normal login AND load on demand via the menu)

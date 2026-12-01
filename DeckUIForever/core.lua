@@ -22,8 +22,18 @@ D.FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 D.MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 D.DISC = "Interface\\Minimap\\UI-Minimap-Background"
 
+-- Money as coin icons. Forever has the retail namespace; the old global
+-- GetCoinTextureString is gone (quality check 2026-12-01: mail and restock
+-- printed "12345c").
+function D.Money(copper)
+    copper = math.floor((tonumber(copper) or 0) + 0.5)
+    local f = C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
+    if f then return f(copper) end
+    return GetMoneyString and GetMoneyString(copper, true) or (copper .. "c")
+end
+
 -- A round mask over the whole frame: add it to every texture that should
--- be cut to a circle (orbs, rings, spec and cross buttons, auras).
+-- be cut to a circle (orbs, rings, spec buttons, auras).
 function D.RoundMask(frame)
     local mask = frame:CreateMaskTexture()
     mask:SetTexture(D.MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -33,7 +43,6 @@ end
 
 D.MODULE_ADDONS = {
     Orbs  = "DeckUIForever_Orbs",
-    Cross = "DeckUIForever_Cross",
     Bars  = "DeckUIForever_Bars",
     Pad   = "DeckUIForever_Pad",
     Spec  = "DeckUIForever_Spec",
@@ -47,24 +56,7 @@ D.MODULE_ADDONS = {
     Combat = "DeckUIForever_Combat",
     Chat   = "DeckUIForever_Chat",
 }
-D.MODULE_ORDER = { "Orbs", "Cross", "Bars", "Pad", "Spec", "Bags", "Quests", "Questing", "Map", "Tooltip", "Nav", "Week", "Combat", "Chat" }
--- the module checkboxes in the General tab
-D.MODULE_TITLES = {
-    Orbs   = "Orbs (unit frames)",
-    Cross  = "Cross (action bar)",
-    Pad    = "Pad (controller bar look)",
-    Spec   = "Spec (talent group switcher)",
-    Bags   = "Bags (bags and banks)",
-    Quests = "Quests (objective tracker)",
-    Questing = "Questing (quest helper and compendium)",
-    Map    = "Map (minimap and world map)",
-    Tooltip = "Tooltip (mouse-over window)",
-    Nav    = "Nav (compass and waypoints)",
-    Week   = "Week (lockouts, legacy, weeklies)",
-    Combat = "Combat (swing timer, breath, control, threat)",
-    Chat   = "Chat (look, links, keywords, quick phrases)",
-}
-
+D.MODULE_ORDER = { "Orbs", "Bars", "Pad", "Spec", "Bags", "Quests", "Questing", "Map", "Tooltip", "Nav", "Week", "Combat", "Chat" }
 -- Modules that start switched off, for new installs and for players who
 -- update into them alike. Replacing the bag window, the quest tracker or
 -- the maps is not something an update should do to anyone unasked.
@@ -149,7 +141,7 @@ end
 -- session. Asked afresh it was both slow on hot paths (every D.DeviceDB()
 -- call, the quest tracker redraws once a frame) and wrong: a gamepad
 -- plugged in or dropped mid-session flipped the device, sending saved
--- positions into the other device's table while the Cross bindings made
+-- positions into the other device's table while the bindings made
 -- at login stayed. A different device already needed a /reload.
 local detected, detectedWhy
 
@@ -524,14 +516,6 @@ function D.MigrateToDevice(db, fields)
     end
 end
 
--- may this module be loaded on the current device?
-function D.ModuleAllowed(key)
-    if key == "Cross" and DeckUIForeverDB.crossDeckOnly and not D.IsDeck() then
-        return false, "Cross hotbar is set to Steam Deck only"
-    end
-    return true
-end
-
 -------------------------------------------------------------------
 -- Load / enable a module
 -------------------------------------------------------------------
@@ -559,11 +543,8 @@ D.LoadModule = LoadModule
 function D.SetModuleEnabled(key, state)
     DeckUIForeverDB.modules[key] = state
     if state then
-        local allowed, why = D.ModuleAllowed(key)
         if not D.ModuleExists(key) then
             print("DeckUIForever: module " .. key .. " is not part of DeckUIForever yet.")
-        elseif not allowed then
-            print("DeckUIForever: module " .. key .. " stays off on this device (" .. why .. ").")
         elseif InCombatLockdown() then
             print("DeckUIForever: module " .. key .. " will be loaded after combat (/reload).")
         else
@@ -769,7 +750,6 @@ local DEFAULTS = {
     showMinimap   = true,
     minimapAngle  = 220,
     device        = "auto",
-    crossDeckOnly = false,   -- Cross runs on both: controller on the Deck, keyboard on the PC
     applyUiScale  = false,
     uiScaleDeck   = 0.8,
     uiScalePC     = 0.71,
@@ -838,14 +818,14 @@ ev:SetScript("OnEvent", function(self, event, name)
     for _, key in ipairs(D.MODULE_ORDER) do
         if DeckUIForeverDB.modules[key] == nil then DeckUIForeverDB.modules[key] = not D.MODULE_OFF_BY_DEFAULT[key] end
     end
-    -- one-time migration: Cross used to be Deck-only by default
-    if not DeckUIForeverDB.migratedCrossPC then
-        DeckUIForeverDB.migratedCrossPC = true
-        DeckUIForeverDB.crossDeckOnly = false
-    end
+    -- the Cross module was never built; its scaffolding left with the
+    -- quality check of 2026-12-01, and so do its saved keys
+    DeckUIForeverDB.modules.Cross = nil
+    DeckUIForeverDB.crossDeckOnly = nil
+    DeckUIForeverDB.migratedCrossPC = nil
 
     for _, key in ipairs(D.MODULE_ORDER) do
-        if DeckUIForeverDB.modules[key] and D.ModuleAllowed(key) then LoadModule(key) end
+        if DeckUIForeverDB.modules[key] then LoadModule(key) end
     end
 end)
 

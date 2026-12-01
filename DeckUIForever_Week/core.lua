@@ -27,7 +27,6 @@ local function Plain(...)
     end
     return true
 end
-ns.Plain = Plain
 
 local function CharKey()
     return UnitName("player") .. "-" .. GetRealmName()
@@ -37,36 +36,8 @@ ns.CharKey = CharKey
 -------------------------------------------------------------------
 -- Collectors: each fills one part of the snapshot
 -------------------------------------------------------------------
-local VAULT_TYPES -- type -> "raid" | "mplus" | "world", from the game's enum
-local function VaultTypes()
-    if VAULT_TYPES then return VAULT_TYPES end
-    VAULT_TYPES = {}
-    local E = Enum.WeeklyRewardChestThresholdType or {}
-    if E.Raid then VAULT_TYPES[E.Raid] = "raid" end
-    if E.Activities then VAULT_TYPES[E.Activities] = "mplus" end
-    if E.World then VAULT_TYPES[E.World] = "world" end
-    return VAULT_TYPES
-end
-
-local function Vault()
-    local vault = { raid = {}, mplus = {}, world = {} }
-    for _, a in ipairs(C_WeeklyRewards.GetActivities() or {}) do
-        local kind = VaultTypes()[a.type]
-        if kind and Plain(a.progress, a.threshold, a.level) then
-            local slot = { progress = a.progress, threshold = a.threshold, level = a.level }
-            -- the item level an unlocked slot offers, as AlterEgo reads it
-            if a.progress >= a.threshold and a.id and C_WeeklyRewards.GetExampleRewardItemHyperlinks then
-                local link = C_WeeklyRewards.GetExampleRewardItemHyperlinks(a.id)
-                local ilvl = link and C_Item.GetDetailedItemLevelInfo(link)
-                if ilvl and Plain(ilvl) then slot.ilvl = ilvl end
-            end
-            vault[kind][a.index] = slot
-        end
-    end
-    vault.rewardsWaiting = C_WeeklyRewards.HasAvailableRewards and C_WeeklyRewards.HasAvailableRewards() or false
-    return vault
-end
-
+-- Forever's own collectors are in collect_forever.lua (ns.COLLECTORS);
+-- these four are shared with it
 local function Locks()
     local locks, now = {}, time()
     for i = 1, GetNumSavedInstances() do
@@ -95,41 +66,6 @@ local function Locks()
 end
 ns.Locks = Locks
 
-local function Keystone()
-    local key = {}
-    local mapID = C_MythicPlus.GetOwnedKeystoneChallengeMapID()
-    local level = C_MythicPlus.GetOwnedKeystoneLevel()
-    if mapID and level and level > 0 then
-        key.level = level
-        key.map = C_ChallengeMode.GetMapUIInfo(mapID) or ("map " .. mapID)
-    end
-    local runs, best = 0, 0
-    for _, run in ipairs(C_MythicPlus.GetRunHistory(false, true) or {}) do
-        if run.thisWeek then
-            runs = runs + 1
-            if run.completed and run.level and run.level > best then best = run.level end
-        end
-    end
-    key.runs, key.best = runs, best
-    return key
-end
-
-local function Renown()
-    local list = {}
-    local expansion = LE_EXPANSION_LEVEL_CURRENT or (GetExpansionLevel and GetExpansionLevel())
-    for _, id in ipairs(C_MajorFactions.GetMajorFactionIDs(expansion) or {}) do
-        local data = C_MajorFactions.GetMajorFactionData(id)
-        if data and data.isUnlocked and Plain(data.renownLevel) then
-            list[#list + 1] = {
-                name = data.name, level = data.renownLevel, max = data.maxLevel,
-                earned = data.renownReputationEarned, threshold = data.renownLevelThreshold,
-            }
-        end
-    end
-    table.sort(list, function(a, b) return a.name < b.name end)
-    return list
-end
-
 -- One currency as the window needs it. Whether a cap is weekly or for the
 -- season is the currency's own answer, not ours.
 local function Currency(id)
@@ -148,89 +84,8 @@ local function Currency(id)
 end
 ns.Currency = Currency
 
-local function Season()
-    local id = C_MythicPlus.GetCurrentSeason and C_MythicPlus.GetCurrentSeason()
-    return ns.SEASONS[id] or ns.SEASONS[ns.DEFAULT_SEASON]
-end
-
-local function Crests()
-    local list = {}
-    for _, id in ipairs(Season().crests) do list[#list + 1] = Currency(id) end
-    return list
-end
-
-local function Currencies()
-    local season, C = Season(), ns.CURRENCIES
-    local list = {}
-    for _, id in ipairs({ season.catalyst, season.spark, C.keys, C.shards, C.voidcore, C.manaCrystals, C.marl }) do
-        list[#list + 1] = Currency(id)
-    end
-    return list
-end
-
 local Done = C_QuestLog.IsQuestFlaggedCompleted
 ns.Done = Done
-
-local function Delves()
-    local data = ns.DELVES
-    local bounty = 0
-    for _, item in ipairs(data.bountyItems) do bounty = bounty + (C_Item.GetItemCount(item, true) or 0) end
-    local keys = C_CurrencyInfo.GetCurrencyInfo(ns.CURRENCIES.keys)
-    return {
-        weekly = Done(data.weeklyQuest),
-        bounty = bounty, bountyUsed = Done(data.bountyQuest),
-        keys = keys and Plain(keys.quantity) and keys.quantity or 0,
-    }
-end
-
-local function Prey()
-    local done = { normal = 0, hard = 0, nightmare = 0 }
-    for questID, difficulty in pairs(ns.PREY) do
-        if Done(questID) then done[difficulty] = done[difficulty] + 1 end
-    end
-    local active = C_QuestLog.GetActivePreyQuest and C_QuestLog.GetActivePreyQuest()
-    return { done = done, active = active and active > 0 and (C_QuestLog.GetTitleForQuestID(active) or true) or nil }
-end
-
--- The week's knowledge per profession: points taken out of points on offer,
--- split by source. A pool is one quest a week, so it offers its points once.
-local KINDS = { "treatise", "quest", "treasure" }
-local function Professions()
-    local list = {}
-    local p1, p2 = GetProfessions()
-    for _, index in ipairs({ p1 or 0, p2 or 0 }) do
-        local name, icon, skillLine
-        if index > 0 then name, icon, _, _, _, _, skillLine = GetProfessionInfo(index) end
-        local sources = skillLine and ns.PROFESSIONS[skillLine]
-        if sources then
-            local prof = { name = name, icon = icon, points = 0, max = 0, parts = {} }
-            for _, kind in ipairs(KINDS) do prof.parts[kind] = { points = 0, max = 0 } end
-            for _, s in ipairs(sources) do
-                local part, done = prof.parts[s.kind], 0
-                for _, id in ipairs(s.ids) do if Done(id) then done = done + 1 end end
-                local offered = s.pool and 1 or #s.ids
-                local taken = math.min(done, offered)
-                part.points, part.max = part.points + taken * s.kp, part.max + offered * s.kp
-                prof.points, prof.max = prof.points + taken * s.kp, prof.max + offered * s.kp
-            end
-            list[#list + 1] = prof
-        end
-    end
-    return list
-end
-
--- Weekly quests: learn what is in the log, then ask about all of them.
--- The ones data.lua knows are listed there already and never learned.
-local function LearnWeeklies()
-    local known = DeckUIForeverWeekDB.weeklies
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(i)
-        if info and not info.isHeader and info.questID and info.frequency == Enum.QuestFrequency.Weekly
-            and not ns.KNOWN_QUESTS[info.questID] then
-            known[info.questID] = info.title or known[info.questID] or ("Quest " .. info.questID)
-        end
-    end
-end
 
 -- done this week, keyed like the window lists them: a fixed entry by its
 -- first ID (any quest of a pool counts), a learned one by its own
@@ -248,34 +103,12 @@ local function Weeklies()
 end
 ns.Weeklies = Weeklies
 
-local function TravelersLog()
-    local info = C_PerksActivities and C_PerksActivities.GetPerksActivitiesInfo and C_PerksActivities.GetPerksActivitiesInfo()
-    if not info then return nil end
-    local points, max = 0, 0
-    for _, a in ipairs(info.activities or {}) do
-        if a.completed then points = points + (a.thresholdContributionAmount or 0) end
-    end
-    for _, t in ipairs(info.thresholds or {}) do
-        if (t.requiredContributionAmount or 0) > max then max = t.requiredContributionAmount end
-    end
-    return { month = info.displayMonthName, points = points, max = max }
-end
-
 -------------------------------------------------------------------
 -- The snapshot of this character
 -------------------------------------------------------------------
--- DeckUI's retail collectors, kept for the record; Forever hands over its
--- own in collect_forever.lua (ns.COLLECTORS), and none of these run
-local RETAIL = {
-    vault = Vault, locks = Locks, keystone = Keystone, renown = Renown, travelers = TravelersLog,
-    crests = Crests, currencies = Currencies, delves = Delves, prey = Prey, profs = Professions,
-    weekliesDone = Weeklies,
-}
-
 local function Snapshot()
     if not DeckUIForeverWeekDB then return end
-    local learn = ns.LearnWeeklies or LearnWeeklies
-    learn()
+    ns.LearnWeeklies()
     local _, class = UnitClass("player")
     local _, ilvl = GetAverageItemLevel()
     local snap = {
@@ -285,7 +118,7 @@ local function Snapshot()
         resetAt = time() + (C_DateAndTime.GetSecondsUntilWeeklyReset() or 0),
     }
     -- each part on its own: one that fails leaves the others standing
-    for key, collect in pairs(ns.COLLECTORS or RETAIL) do
+    for key, collect in pairs(ns.COLLECTORS) do
         local ok, result = pcall(collect)
         snap[key] = ok and result or nil
     end
@@ -319,25 +152,21 @@ local function Init()
     DeckUIForeverWeekDB.chars = DeckUIForeverWeekDB.chars or {}
     DeckUIForeverWeekDB.weeklies = DeckUIForeverWeekDB.weeklies or {}
     DeckUIForeverWeekDB.hidden = DeckUIForeverWeekDB.hidden or {}
-    DeckUIForeverWeekDB.dailies = DeckUIForeverWeekDB.dailies or {}   -- learned in Mists (collect_mists.lua)
+    DeckUIForeverWeekDB.dailies = DeckUIForeverWeekDB.dailies or {}   -- learned in collect_forever.lua
     -- learned before data.lua knew them
     for questID in pairs(DeckUIForeverWeekDB.weeklies) do
         if ns.KNOWN_QUESTS[questID] then DeckUIForeverWeekDB.weeklies[questID] = nil end
     end
     -- the data the game sends on request
     RequestRaidInfo()
-    -- Forever has no Mythic+ (the namespace may be missing altogether)
-    if C_MythicPlus and C_MythicPlus.RequestMapInfo then C_MythicPlus.RequestMapInfo() end
-    if C_MythicPlus and C_MythicPlus.RequestRewards then C_MythicPlus.RequestRewards() end
     RequestSnapshot()
     if ns.InitWindow then ns.InitWindow() end
 end
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({
-    "UPDATE_INSTANCE_INFO", "WEEKLY_REWARDS_UPDATE", "CHALLENGE_MODE_MAPS_UPDATE",
-    "CHALLENGE_MODE_COMPLETED", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
-    "CURRENCY_DISPLAY_UPDATE", "PLAYER_ENTERING_WORLD", "BOSS_KILL", "SKILL_LINES_CHANGED",
+    "UPDATE_INSTANCE_INFO", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
+    "CURRENCY_DISPLAY_UPDATE", "PLAYER_ENTERING_WORLD", "BOSS_KILL",
 }) do pcall(ev.RegisterEvent, ev, e) end
 ev:RegisterEvent("PLAYER_LOGOUT")
 ev:SetScript("OnEvent", function(_, event)

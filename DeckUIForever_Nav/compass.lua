@@ -21,24 +21,6 @@ local WHITE = "Interface\\Buttons\\WHITE8x8"
 local GOLD = { 0.9, 0.75, 0.2 }
 local MAX_VIGNETTES = 12
 
--- a fill and four one-pixel lines, anchored only (no BackdropTemplate)
-local function FlatBox(frame)
-    local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-    bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.05, 0.05, 0.75)
-    local function Line(p1, p2, horizontal)
-        local t = frame:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(0.3, 0.3, 0.3, 1)
-        t:SetPoint(p1)
-        t:SetPoint(p2)
-        if horizontal then t:SetHeight(1) else t:SetWidth(1) end
-    end
-    Line("TOPLEFT", "TOPRIGHT", true)
-    Line("BOTTOMLEFT", "BOTTOMRIGHT", true)
-    Line("TOPLEFT", "BOTTOMLEFT", false)
-    Line("TOPRIGHT", "BOTTOMRIGHT", false)
-end
-
 -------------------------------------------------------------------
 -- The bar
 -------------------------------------------------------------------
@@ -47,7 +29,7 @@ bar:SetSize(W, H)
 bar.defaultPoint = { "TOP", UIParent, "TOP", 0, -8 }
 bar:SetPoint(unpack(bar.defaultPoint))
 bar:Hide()
-FlatBox(bar)
+D.FlatBox(bar, 0.75)
 
 -- a click on the bar opens the waypoint list (owner's wish, 2026-10-09)
 bar:EnableMouse(true)
@@ -99,13 +81,7 @@ center:SetSize(2, H - 2)
 center:SetPoint("CENTER")
 
 local targetMark = clip:CreateTexture(nil, "OVERLAY", nil, 2)
--- Mists has no Navigation-Tracked-Icon either: a gold disc
-if C_Texture.GetAtlasInfo("Navigation-Tracked-Icon") then
-    targetMark:SetAtlas("Navigation-Tracked-Icon")
-else
-    targetMark:SetTexture(D.DISC)
-    targetMark:SetVertexColor(1, 0.82, 0)
-end
+targetMark:SetAtlas("Navigation-Tracked-Icon")
 targetMark:SetSize(16, 16)
 targetMark:Hide()
 
@@ -157,7 +133,7 @@ panel:SetSize(250, 40)
 panel.defaultPoint = { "TOP", UIParent, "TOP", 0, -36 }
 panel:SetPoint(unpack(panel.defaultPoint))
 panel:Hide()
-FlatBox(panel)
+D.FlatBox(panel, 0.75)
 
 -- a click on the target opens the waypoint list too, like the bar above
 -- (owner's wish, 2026-10-26)
@@ -174,13 +150,7 @@ end)
 panel:SetScript("OnLeave", GameTooltip_Hide)
 
 local arrow = panel:CreateTexture(nil, "ARTWORK")
--- Mists has no Navigation-Tracked-Arrow (probe, 2026-10-25): the
--- minimap's player arrow, which points up the same way
-if C_Texture.GetAtlasInfo("Navigation-Tracked-Arrow") then
-    arrow:SetAtlas("Navigation-Tracked-Arrow")
-else
-    arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
-end
+arrow:SetAtlas("Navigation-Tracked-Arrow")
 arrow:SetSize(26, 26)
 arrow:SetPoint("LEFT", 8, 0)
 
@@ -264,8 +234,7 @@ local function Collect()
         end
     end
 
-    -- Mists has no C_VignetteInfo (probe, 2026-10-25): no rares there
-    if DeckUIForeverNavDB.vignettes and C_VignetteInfo then
+    if DeckUIForeverNavDB.vignettes then
         for _, guid in ipairs(C_VignetteInfo.GetVignettes() or {}) do
             local info = C_VignetteInfo.GetVignetteInfo(guid)
             if info and ns.Plain(info.onMinimap, info.isDead, info.atlasName)

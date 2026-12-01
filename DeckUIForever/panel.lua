@@ -62,17 +62,17 @@ close:SetPoint("TOPRIGHT", 2, 2)
 D.PAGE_GROUPS = {
     { title = "General",   pages = { "General", "Profiles", "Devices", "Screen", "Targets", "Windows", "Console" } },
     { title = "Frames",    pages = { "Orbs", "FramePlayer", "FrameTarget", "FrameToT", "BuffBar", "Enemies", "DeckHeal", "Group", "Raid", "Combat" } },
-    { title = "Actions",   pages = { "Bars", "Pad", "Spec", "Cross", "CrossController" } },
+    { title = "Actions",   pages = { "Bars", "Pad", "Spec" } },
     { title = "World",     pages = { "Quests", "Questing", "Map", "MapWorld", "Nav" } },
     { title = "Inventory", pages = { "Bags", "Loot" } },
     { title = "Info",      pages = { "Tooltip", "Week", "Chat" } },
 }
 -- the sidebar's name where the module's title is too short to say it
 D.PAGE_NAMES = {
-    Orbs = "Unit frames", Cross = "Cross hotbar", Spec = "Talent groups",
+    Orbs = "Unit frames", Spec = "Talent groups",
     Nav = "Navigation", Map = "Maps", Week = "Week overview", Bars = "Action bars", Pad = "Controller bar",
     FramePlayer = "Player", FrameTarget = "Target", FrameToT = "Target of target",
-    BuffBar = "Buff bar", Enemies = "Enemies and bosses", CrossController = "Controller",
+    BuffBar = "Buff bar", Enemies = "Enemies and bosses",
     MapWorld = "World map",
 }
 -- A page shown indented under another, as part of it, and listed only
@@ -83,7 +83,6 @@ D.PAGE_NAMES = {
 D.PAGE_PARENT = {
     FramePlayer = "Orbs", FrameTarget = "Orbs", FrameToT = "Orbs", DeckHeal = "Orbs",
     BuffBar = "Orbs", Enemies = "Orbs",
-    CrossController = "Cross",
     MapWorld = "Map",
 }
 
@@ -357,7 +356,6 @@ D.PAGE_FRAMES = {
     Enemies = { "Focus", "Focus (FF)", "Boss frames", "Boss frames (FF)", "Enemy list" },
     Group   = { "Party" },
     Raid    = { "Raid" },
-    Cross   = { "Cross Hotbar", "Leave vehicle" },
     Bars    = { "Bar 1", "Bar 2", "Bar 3", "Bar 4", "Bar 5", "Bar 6", "Bar 7", "Bar 8", "Stance bar", "Pet bar", "Leave vehicle" },
     Spec    = { "Spec bar" },
     Bags    = { "Bags", "Bank" },
@@ -420,7 +418,6 @@ D.PAGE_RESET = {
     DeckHeal = { db = "DeckUIForeverOrbsDB", match = PadHealKey },
     Group   = { db = "DeckUIForeverOrbsDB", match = GroupKey },
     Raid    = { db = "DeckUIForeverOrbsDB", match = RaidKey },
-    Cross   = { db = "DeckUIForeverCrossDB" },   -- phase 4: the module does not exist yet, its page is a stand-in
     Bars    = { db = "DeckUIForeverBarsDB" },
     Spec    = { db = "DeckUIForeverSpecDB", keep = { groupSets = true } },
     Bags    = { db = "DeckUIForeverBagsDB", keep = { trackedItems = true } },
@@ -428,7 +425,7 @@ D.PAGE_RESET = {
     Questing = { db = "DeckUIForeverQuestingDB", keep = { ignoredNPCs = true } },
     Map     = { db = "DeckUIForeverMapDB" },
     Tooltip = { db = "DeckUIForeverTooltipDB" },
-    Nav     = { db = "DeckUIForeverNavDB" },
+    Nav     = { db = "DeckUIForeverNavDB", keep = { waypoints = true } },
     Week    = { db = "DeckUIForeverWeekDB", keep = { chars = true, weeklies = true, dailies = true, hidden = true, recorded = true } },
     Loot    = { db = "DeckUIForeverDB", match = function(k) return LOOT_KEYS[k] end },
 }
@@ -913,7 +910,6 @@ end
 -- on, the module loads and registers its page, which replaces the stand-in.
 D.MODULE_DESCRIPTIONS = {
     Orbs    = "Unit frames for you, your target, focus, pet and bosses - round orbs or Final Fantasy's bars - plus the party list and raid frames.",
-    Cross   = "The cross hotbar: Action Bar 1 and 2 as two crosses per side, for the Steam Deck's triggers and buttons.",
     Bars    = "The eight action bars in Final Fantasy XIV's hotbar look, for keyboard and mouse.",
     Pad     = "Blizzard's controller action bar on the Steam Deck in the same hotbar look. The look only; the controls stay Blizzard's.",
     Spec    = "A small bar of your talent groups; click one to switch.",
@@ -938,13 +934,9 @@ local function ModuleState(key)
     if not D.ModuleExists(key) then return "Not ported yet", false end
     if on and loaded then return "On", true end
     if not on and loaded then return "Off after reload", true end
-    if on then
-        local allowed = D.ModuleAllowed(key)
-        return allowed and "On after reload" or "Not on this device", false
-    end
+    if on then return "On after reload", false end
     return "Off", false
 end
-D.ModuleState = ModuleState
 
 local switch = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 switch:SetSize(150, 22)
@@ -959,7 +951,7 @@ function D.UpdateModuleSwitch()
         switch:Hide()
         return
     end
-    local state, live = ModuleState(key)
+    local state = ModuleState(key)
     local color = DeckUIForeverDB.modules[key] and "|cff33ff33" or "|cff888888"
     switch:SetText("Module: " .. color .. state .. "|r")
     switch:Show()
@@ -980,11 +972,6 @@ local function StubPage(key)
         build = function(c)
             local f = D.Flow(c)
             f:Hint(D.MODULE_DESCRIPTIONS[key] or "")
-            if key == "Cross" then
-                f:Gap(6)
-                f:Checkbox("Cross hotbar only on Steam Deck", function() return DeckUIForeverDB end, "crossDeckOnly",
-                    function(v) D.SetCrossDeckOnly(v) end)
-            end
             f:Gap(6)
             c.stateText = f:Hint("")   -- last: its text changes length
             c.widgets = c.widgets or {}
@@ -992,8 +979,6 @@ local function StubPage(key)
                 local state = ModuleState(key)
                 c.stateText:SetText(state == "Not ported yet"
                     and "This module of DeckUI has not been carried over to Forever yet."
-                    or state == "Not on this device"
-                    and "Switched on, but set to the Steam Deck only."
                     or "Switch it on with the button at the top right. It loads at once.")
             end })
         end,
@@ -1008,7 +993,6 @@ D.PAGE_NAMES.General = "Start"
 -- one line per module for the Start page; MODULE_DESCRIPTIONS has the long one
 D.MODULE_SHORT = {
     Orbs     = "Health and resources of you, your target, party and raid - as orbs or Final Fantasy bars.",
-    Cross    = "Two crosses of action buttons for a controller's triggers.",
     Bars     = "The action bars in the Final Fantasy XIV look, for keyboard and mouse.",
     Pad      = "Blizzard's controller bar on the Steam Deck in the same look.",
     Spec     = "A small bar to switch between your talent groups.",
@@ -1026,7 +1010,7 @@ D.MODULE_SHORT = {
 -- the modules by what they are for, in the order a new player meets them
 local START_GROUPS = {
     { "Frames",           { "Orbs", "Combat" } },
-    { "Action bars",      { "Bars", "Pad", "Cross", "Spec" } },
+    { "Action bars",      { "Bars", "Pad", "Spec" } },
     { "Quests and world", { "Quests", "Questing", "Map", "Nav" } },
     { "Bags and info",    { "Bags", "Tooltip", "Week", "Chat" } },
 }
@@ -1098,13 +1082,13 @@ local PRESETS = {
         text = "Keyboard and mouse",
         tip = "Unit frames, the action bars in the Final Fantasy XIV look, bags, quest tracker, maps and tooltip. The controller bars go off.",
         modules = { Orbs = true, Bars = true, Bags = true, Quests = true, Map = true, Tooltip = true,
-                    Cross = false, Pad = false },
+                    Pad = false },
     },
     deck = {
         text = "Steam Deck",
-        tip = "Unit frames, Blizzard's controller bar in our look, bags, quest tracker, maps and tooltip. The keyboard's action bars and the cross hotbar go off.",
+        tip = "Unit frames, Blizzard's controller bar in our look, bags, quest tracker, maps and tooltip. The keyboard's action bars go off.",
         modules = { Orbs = true, Pad = true, Bags = true, Quests = true, Map = true, Tooltip = true,
-                    Bars = false, Cross = false },
+                    Bars = false },
     },
     healer = {
         text = "I am a healer",
@@ -1465,16 +1449,7 @@ end)
 -------------------------------------------------------------------
 -- "Devices": everything that differs between the Deck and the PC
 -------------------------------------------------------------------
--- Moved to D.Flow 2026-10-02. "Cross hotbar only on Steam Deck" went to
--- the Cross page (and its stand-in) - D.SetCrossDeckOnly below.
-function D.SetCrossDeckOnly(v)
-    if not v and DeckUIForeverDB.modules.Cross then
-        D.SetModuleEnabled("Cross", true)
-    else
-        D.NeedReload("crossDeckOnly")
-    end
-end
-
+-- Moved to D.Flow 2026-10-02.
 panel:AddTab("Devices", {
     title = "Devices",
     build = function(c)

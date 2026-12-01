@@ -460,19 +460,6 @@ function Data.ForPlayer(q)
     return true
 end
 
-function Data.Trivial(q)
-    if not q then return false end
-    if q.questie and QDB and QDB.IsTrivial then
-        local ok, t = pcall(QDB.IsTrivial, q.level)
-        if ok then return t == true end
-    end
-    if q.level > 0 then
-        local okR, range = pcall(C_QuestLog.GetTrivialRange)
-        return UnitLevel("player") - q.level > ((okR and range) or 10)
-    end
-    return false
-end
-
 -- before: the quests that open it; after: the quests it opens - from
 -- both sources, for the chains
 function Data.Links(id)

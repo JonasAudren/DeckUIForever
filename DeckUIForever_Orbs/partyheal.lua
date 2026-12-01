@@ -187,8 +187,13 @@ end
 local function PetUnit(row)
     local unit = row:GetAttribute("unit")
     if unit == "player" then return "pet" end
-    local n = type(unit) == "string" and unit:match("^party(%d)$")
-    return n and ("partypet" .. n) or nil
+    if type(unit) ~= "string" then return nil end
+    local n = unit:match("^party(%d)$")
+    if n then return "partypet" .. n end
+    -- in a raid the party header lists the player's raid group as raidN
+    -- (quality check 2026-12-01: the pet line never showed there)
+    n = unit:match("^raid(%d+)$")
+    return n and ("raidpet" .. n) or nil
 end
 
 -- a member's slot i: after the row, or under it side by side
@@ -508,7 +513,7 @@ local function GamepadStyle()
 end
 
 -- Blizzard's friendly targeting: the D-pad for party1-4, the bottom face
--- button for you (heals.lua's KEYS)
+-- button for you (FriendlyTargetingActionBar.lua's layout)
 local KEYS = {
     player = GAMEPAD_FACE_BOTTOM or "PAD1",
     party1 = GAMEPAD_DPAD_TOP or "PADDUP",

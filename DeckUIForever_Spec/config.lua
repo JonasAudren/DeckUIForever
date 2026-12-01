@@ -4,8 +4,7 @@ local D = DeckUIForever
 local db = function() return DeckUIForeverSpecDB end
 
 -- Moved to D.Flow 2026-10-02: the hint became the checkbox's tooltip.
--- Texts shortened in the menu review of 2026-11-07 (ns.HINT in core.lua
--- is the long form, kept for the chat).
+-- Texts shortened in the menu review of 2026-11-07.
 D.RegisterModule("Spec", {
     title = "Spec",
     build = function(c)

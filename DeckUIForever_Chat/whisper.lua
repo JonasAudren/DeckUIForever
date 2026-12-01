@@ -65,6 +65,43 @@ local function Send(talk, text)
     if not ok then AddLine(talk, "Not sent: " .. tostring(err), NOTE) end
 end
 
+-- Invite (owner, 2026-12-01: "in das Whisper-Fenster einen Invite-Button"):
+-- a character by its name; a Battle.net friend by the WoW character they are
+-- on now (C_BattleNet.GetAccountInfoByID -> gameAccountInfo), else a note.
+local function InviteName(talk)
+    if not talk.bn then return talk.name end
+    local info = C_BattleNet and C_BattleNet.GetAccountInfoByID
+        and select(2, pcall(C_BattleNet.GetAccountInfoByID, talk.bn))
+    local game = type(info) == "table" and info.gameAccountInfo
+    if not game or not game.isOnline or Secret(game.characterName)
+        or type(game.characterName) ~= "string" or game.characterName == ""
+        or (BNET_CLIENT_WOW and game.clientProgram ~= BNET_CLIENT_WOW) then
+        return nil
+    end
+    local realm = game.realmName
+    if type(realm) == "string" and realm ~= "" and not Secret(realm) then
+        return game.characterName .. "-" .. realm:gsub("%s", "")
+    end
+    return game.characterName
+end
+
+local function Invite(talk)
+    if not talk then return end
+    local name = InviteName(talk)
+    if not name then
+        AddLine(talk, "Not invited: not on a character of this game", NOTE)
+        return
+    end
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    local ok, err = false, "no invite in this game"
+    if invite then ok, err = pcall(invite, name) end
+    if ok then
+        AddLine(talk, "Invited " .. (Ambiguate and Ambiguate(name, "short") or name), NOTE)
+    else
+        AddLine(talk, "Not invited: " .. tostring(err), NOTE)
+    end
+end
+
 -------------------------------------------------------------------
 -- The windows
 -------------------------------------------------------------------
@@ -129,7 +166,7 @@ local function Build(i)
     w.title = w:CreateFontString(nil, "OVERLAY")
     w.title:SetFont(D.FONT, 12, "OUTLINE")
     w.title:SetPoint("TOPLEFT", 6, -4)
-    w.title:SetPoint("TOPRIGHT", -24, -4)
+    w.title:SetPoint("TOPRIGHT", -(2 * (BAR + 4) + 4), -4)
     w.title:SetJustifyH("LEFT")
     w.title:SetWordWrap(false)
 
@@ -138,7 +175,7 @@ local function Build(i)
     w:SetClampedToScreen(true)
     local grip = CreateFrame("Frame", nil, w)
     grip:SetPoint("TOPLEFT", 1, -1)
-    grip:SetPoint("TOPRIGHT", -(BAR + 5), -1)
+    grip:SetPoint("TOPRIGHT", -(2 * (BAR + 4) + 1), -1)
     grip:SetHeight(BAR)
     grip:EnableMouse(true)
     grip:RegisterForDrag("LeftButton")
@@ -156,6 +193,27 @@ local function Build(i)
     close:SetScript("OnEnter", function() x:SetTextColor(1, 0.3, 0.3) end)
     close:SetScript("OnLeave", function() x:SetTextColor(0.7, 0.7, 0.7) end)
     close:SetScript("OnClick", function() Close(w) end)
+
+    -- invite to the group, left of the close button
+    local inv = CreateFrame("Button", nil, w)
+    inv:SetSize(BAR + 4, BAR)
+    inv:SetPoint("TOPRIGHT", close, "TOPLEFT", 0, 0)
+    local plus = inv:CreateFontString(nil, "OVERLAY")
+    plus:SetFont(D.FONT, 15, "OUTLINE")
+    plus:SetPoint("CENTER", 0, 1)
+    plus:SetText("+")
+    plus:SetTextColor(0.7, 0.7, 0.7)
+    inv:SetScript("OnEnter", function(self)
+        plus:SetTextColor(ns.GOLD[1], ns.GOLD[2], ns.GOLD[3])
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Invite to the group")
+        GameTooltip:Show()
+    end)
+    inv:SetScript("OnLeave", function()
+        plus:SetTextColor(0.7, 0.7, 0.7)
+        GameTooltip:Hide()
+    end)
+    inv:SetScript("OnClick", function() Invite(w.talk) end)
 
     local edit = CreateFrame("EditBox", nil, w)
     edit:SetPoint("BOTTOMLEFT", 6, 5)

@@ -36,28 +36,14 @@ end
 
 local QuestTitle = C_QuestLog.GetTitleForQuestID or C_QuestLog.GetQuestInfo or function() end
 
--- what data.lua (data_mists.lua) says about a quest ID, or nil
+-- what data_forever.lua says about a quest ID, or nil
 local function Known(id)
-    if ns.PREY and ns.PREY[id] then return "prey hunt (" .. ns.PREY[id] .. ")" end
-    if ns.DELVES and id == ns.DELVES.weeklyQuest then return "delve weekly" end
-    if ns.DELVES and id == ns.DELVES.bountyQuest then return "Trovehunter's Bounty" end
     for _, b in ipairs(ns.WORLD_BOSSES or {}) do
         if b.quest == id then return "world boss: " .. b.name end
     end
     for _, w in ipairs(ns.WEEKLIES) do
         for _, q in ipairs(w.ids) do
             if q == id then return "weekly: " .. w.name end
-        end
-    end
-    for skill, sources in pairs(ns.PROFESSIONS or {}) do
-        for _, s in ipairs(sources) do
-            for _, q in ipairs(s.ids) do
-                if q == id then
-                    local name = C_TradeSkillUI and C_TradeSkillUI.GetTradeSkillDisplayName
-                        and C_TradeSkillUI.GetTradeSkillDisplayName(skill)
-                    return ("%s %s"):format(name or ("skill " .. skill), s.kind)
-                end
-            end
         end
     end
 end

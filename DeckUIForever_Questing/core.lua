@@ -156,21 +156,6 @@ function ns.On(event, fn)
     table.insert(listeners[event], fn)
 end
 
--- run fn now when out of combat, else when the fight ends
-local waiting = {}
-function ns.OutOfCombat(fn)
-    if InCombatLockdown() then
-        waiting[#waiting + 1] = fn
-    else
-        fn()
-    end
-end
-ns.On("PLAYER_REGEN_ENABLED", function()
-    local list = waiting
-    waiting = {}
-    for _, fn in ipairs(list) do fn() end
-end)
-
 -------------------------------------------------------------------
 -- /questing
 -------------------------------------------------------------------

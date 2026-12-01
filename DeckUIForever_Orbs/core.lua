@@ -175,9 +175,9 @@ local function CastIsOn(unit)
     return full == ownCast.name
 end
 
--- the unit a bar stands for: oUF's, or the one a bar of our own was given
+-- the unit a bar stands for: its oUF frame's
 local function UnitOf(health)
-    return health.healUnit or (health.__owner and health.__owner.unit)
+    return health.__owner and health.__owner.unit
 end
 
 local function PaintEstimate(health)
@@ -222,44 +222,10 @@ local function PaintNative(health)
     bar:Show()
 end
 
--- the calculator's number, for a bar that is not oUF's (there oUF's own
--- HealingAll is this piece): asked the way oUF asks
-local function PaintCalc(health)
-    local bar = health.healCalc
-    if not bar then return end
-    local unit = UnitOf(health)
-    if not unit or not UnitExists(unit)
-        or not (CreateUnitHealPredictionCalculator and UnitGetDetailedHealPrediction) then
-        bar:Hide()
-        return
-    end
-    health.healValues = health.healValues or CreateUnitHealPredictionCalculator()
-    local values = health.healValues
-    if health:GetOrientation() == "VERTICAL" then
-        bar:SetHeight(health:GetHeight())
-    else
-        bar:SetWidth(health:GetWidth())
-    end
-    local ok = pcall(function()
-        UnitGetDetailedHealPrediction(unit, "player", values)
-        bar:SetMinMaxValues(0, values:GetMaximumHealth())
-        bar:SetValue((values:GetIncomingHeals()))
-    end)
-    bar:SetShown(ok)
-end
-
 local function Paint(health)
-    if health.healOff then
-        health.healNative:Hide()
-        health.healEstimate:Hide()
-        if health.healCalc then health.healCalc:Hide() end
-        return
-    end
     PaintNative(health)
     PaintEstimate(health)
-    PaintCalc(health)
 end
-ns.HealPaint = Paint   -- for a bar made with ns.HealPieces
 
 local function PaintAll()
     for _, health in ipairs(predicted) do Paint(health) end
@@ -288,7 +254,7 @@ local function ReportCast(spellID)
         ownCast and tostring(ownCast.name) or "-", ownCast and tostring(ownCast.amount) or "none (no heal read)"))
     for _, health in ipairs(predicted) do
         local unit = UnitOf(health)
-        if unit and UnitExists(unit) and not health.healOff then
+        if unit and UnitExists(unit) then
             print(("  %s: the game reports %s (yours alone %s, the calculator %s), its piece %s, our estimate's piece %s"):format(unit,
                 Report(UnitGetIncomingHeals and UnitGetIncomingHeals(unit)),
                 Report(UnitGetIncomingHeals and UnitGetIncomingHeals(unit, "player")),
@@ -333,15 +299,7 @@ local function OnCastEvent(_, event, unit, a, b)
     PaintAll()
 end
 
--- everyone: also the heal prediction of units beyond player and target
--- (the HoT window's lines)
-local watchingAll = false
-local function WatchCasts(everyone)
-    if everyone and watcher and not watchingAll then
-        watchingAll = true
-        pcall(watcher.UnregisterEvent, watcher, "UNIT_HEAL_PREDICTION")
-        pcall(watcher.RegisterEvent, watcher, "UNIT_HEAL_PREDICTION")
-    end
+local function WatchCasts()
     if watcher then return end
     watcher = CreateFrame("Frame")
     for _, event in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP",
@@ -354,7 +312,6 @@ local function WatchCasts(everyone)
     pcall(watcher.RegisterEvent, watcher, "PLAYER_ENTERING_WORLD")
     pcall(watcher.RegisterEvent, watcher, "PLAYER_TARGET_CHANGED")
     watcher:SetScript("OnEvent", OnCastEvent)
-    if everyone then WatchCasts(true) end
 end
 
 -- one lighter bar ahead of the health's fill, as long as the health bar
@@ -405,29 +362,6 @@ function ns.HealPrediction(health, shape)
     predicted[#predicted + 1] = health
     WatchCasts()
     return bar
-end
-
--- The same pieces on a health bar of our own, not oUF's (the HoT window's
--- lines, option hotHeals, 2026-11-21): `unit` is the bar's unit. The
--- calculator's piece is ours here (healCalc), there is no oUF behind the
--- bar. The caller paints with ns.HealPaint(health) when the health
--- changes and sets health.healOff to take the pieces away.
-function ns.HealPieces(health, shape, unit)
-    local cut = health:CreateMaskTexture()
-    cut:SetTexture("Interface\\Buttons\\WHITE8x8","CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    cut:SetAllPoints(health)
-    local function Piece()
-        local piece = HealBar(health, health, shape)
-        piece:GetStatusBarTexture():AddMaskTexture(cut)
-        piece:Hide()
-        return piece
-    end
-    health.healUnit = unit
-    health.healCalc = Piece()
-    health.healNative = Piece()
-    health.healEstimate = Piece()
-    predicted[#predicted + 1] = health
-    WatchCasts(true)
 end
 
 -- /orbs heals: what is set up, and a report for every cast from now on

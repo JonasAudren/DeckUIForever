@@ -16,8 +16,8 @@ loaded.
                        main menu, auction prices, the D-pad in its windows
                        on the Steam Deck
   DeckUIForever Orbs     round unit frames or Final Fantasy's bars, party
-                       list, raid frames, buff bar, your debuffs and HoTs
-  DeckUIForever Cross    cross hotbar                       (not ported yet)
+                       list with your heals, raid frames, buff bar,
+                       enemy list with your debuffs
   DeckUIForever Bars     the eight action bars in Final Fantasy XIV's hotbar
                        look, for keyboard and mouse
                                                (off until you switch it on)

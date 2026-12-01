@@ -20,10 +20,9 @@ local D = DeckUIForever
 -- or gamepad: layoutInfo.layouts[i].interfaceStyle, nil = keyboard;
 -- EditModeManager.lua 1.60.1, 887-900, 1359-1387) and lists only the
 -- active style's. A layout of the other style is never switched to here -
--- the client enforces the style's own. Which style the Deck runs is the
--- Cross decision (DECKUIFOREVER_BERICHT.md, section 3); until then the
--- names are kept as they are, and a saved name of the other style is
--- treated as missing.
+-- the client enforces the style's own (the Deck keeps Blizzard's gamepad
+-- style since 2026-11-07). The names are kept as they are, and a saved
+-- name of the other style is treated as missing.
 --
 -- Switching is C_EditMode.SetActiveLayout, the call behind Blizzard's own
 -- dropdown. From an addon it leaves Edit Mode's manager running tainted

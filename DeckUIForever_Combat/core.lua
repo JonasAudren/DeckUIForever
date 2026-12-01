@@ -75,7 +75,6 @@ function ns.Holder(name, key, width, height, point)
     holder:SetSize(width, height)
     holder.defaultPoint = point
     holder:SetPoint(unpack(point))
-    holder.moveKey = key
     return holder
 end
 

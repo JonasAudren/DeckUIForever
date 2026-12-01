@@ -30,9 +30,7 @@ local function List()
     return DeckUIForeverDB.restockItems[key]
 end
 
-local function Money(copper)
-    return GetCoinTextureString and GetCoinTextureString(copper) or (copper .. "c")
-end
+local Money = D.Money
 
 -------------------------------------------------------------------
 -- Buying

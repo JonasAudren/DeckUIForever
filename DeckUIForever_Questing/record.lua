@@ -73,10 +73,6 @@ function Own.TouchNPC(id)
     return n
 end
 
-function Own.Line(id)
-    return db().lines[id] or shipped.lines[id]
-end
-
 -- the import's tables (import.lua): objects as quest givers, item names
 -- the game lacks, and every zone-or-sort key with name, category and map
 function Own.Object(id)

@@ -91,7 +91,6 @@ window.defaultPoint = { "TOPLEFT", UIParent, "TOPLEFT", 40, -120 }
 window:SetPoint(unpack(window.defaultPoint))
 window.title:Hide()   -- the bank type buttons say which bank this is
 tinsert(UISpecialFrames, "DeckBankWindow")
-ns.bank = window
 
 -------------------------------------------------------------------
 -- Tabs of the active bank type
@@ -153,7 +152,8 @@ function window.Layout()
         end
     else
         local tab = SelectedTab(activeType)
-        if tab then sections[1] = { title = tab.name, bags = { tab.ID } } end
+        -- Forever's bag tabs carry an empty name: the bag's name, as the grid has
+        if tab then sections[1] = { title = TabTitle(activeType, tab), bags = { tab.ID } } end
     end
     return sections, d.bankColumns, d.scale
 end

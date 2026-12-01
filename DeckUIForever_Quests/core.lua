@@ -25,12 +25,10 @@ local LINE_GAP   = 2
 local ENTRY_GAP  = 6
 local BAR_HEIGHT = 10
 
-ns.sections = {}
 local ordered = {}
 
 function ns.RegisterSection(key, def)
     def.key = key
-    ns.sections[key] = def
     ordered[#ordered + 1] = def
     table.sort(ordered, function(a, b) return (a.order or 99) < (b.order or 99) end)
 end
@@ -52,7 +50,6 @@ tracker:SetBackdropBorderColor(0.3, 0.3, 0.3, 0.8)
 tracker.defaultPoint = { "TOPRIGHT", UIParent, "TOPRIGHT", -80, -260 }
 tracker:SetPoint(unpack(tracker.defaultPoint))
 tracker:SetSize(260, 40)
-ns.tracker = tracker
 
 local title = tracker:CreateFontString(nil, "OVERLAY")
 title:SetFont(D.FONT, 14, "OUTLINE")
@@ -89,7 +86,6 @@ scroll:SetScript("OnMouseWheel", function(self, delta)
     -- coordinates copied from the rows; a redraw moves them along
     ns.RequestRedraw()
 end)
-ns.content = content
 
 -------------------------------------------------------------------
 -- Pools
@@ -558,10 +554,6 @@ function ns.WidgetLines(section, setID, lines)
 end
 
 -- A widget changed: only the section showing its set collects again.
-function ns.WatchWidgetSet(section, setID)
-    if setID and setID ~= 0 then watchedSets[setID] = section end
-end
-
 local widgetEvents = CreateFrame("Frame")
 widgetEvents:RegisterEvent("UPDATE_UI_WIDGET")
 widgetEvents:SetScript("OnEvent", function(_, _, info)

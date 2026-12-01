@@ -46,25 +46,10 @@ local function Repair(quiet)
     end
 end
 
--- Mists has no C_MerchantFrame.SellAllJunkItems: grey items are sold one
--- by one with a right click's call, as the bag buttons do at a merchant.
--- Twelve at most - the buyback tab's size, so each can still be bought back.
--- Items without a sell price (quest leftovers) stay.
+-- Selling one by one is limited to twelve a visit - the buyback tab's size,
+-- so each can still be bought back. Items without a sell price (quest
+-- leftovers) stay.
 local BUYBACK = 12
-local function SellJunkFromBags()
-    local sold = 0
-    for bag = 0, NUM_BAG_SLOTS or 4 do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue and not info.isLocked then
-                C_Container.UseContainerItem(bag, slot)
-                sold = sold + 1
-                if sold >= BUYBACK then return sold end
-            end
-        end
-    end
-    return sold
-end
 
 -------------------------------------------------------------------
 -- The guard: junk the auction house pays more for stays (2026-11-23)
@@ -120,8 +105,10 @@ local function SellAround(sell, keep)
         if i > 4 then names[#names + 1] = ("and %d more"):format(#keep - 4) break end
         names[#names + 1] = ("%s (AH %s)"):format(e.link or "?", GetMoneyString(e.price * e.count, true))
     end
-    print(("DeckUIForever: kept %d junk item%s the auction house pays more for: %s."):format(
-        #keep, #keep == 1 and "" or "s", table.concat(names, ", ")))
+    if #keep > 0 then
+        print(("DeckUIForever: kept %d junk item%s the auction house pays more for: %s."):format(
+            #keep, #keep == 1 and "" or "s", table.concat(names, ", ")))
+    end
     if refused then
         print("DeckUIForever: the game did not let the rest be sold one by one - sell it by hand this time.")
     elseif sold > 0 then
@@ -138,10 +125,12 @@ local function SellJunk()
         if #keep > 0 then return SellAround(sell, keep) end
     end
     if not C_MerchantFrame.SellAllJunkItems then
-        local count = SellJunkFromBags()
-        if count == 0 then return end
-        print(("DeckUIForever: sold %d junk item%s."):format(count, count == 1 and "" or "s"))
-        return true
+        -- no sale-all in this game: one by one, as the guard does
+        -- (UseContainerItem is protected in Forever)
+        local sell, keep = Junk()
+        for _, e in ipairs(keep) do sell[#sell + 1] = e end
+        if #sell == 0 then return end
+        return SellAround(sell, {})
     end
     if not C_MerchantFrame.IsSellAllJunkEnabled() then return end
     local count = C_MerchantFrame.GetNumJunkItems()

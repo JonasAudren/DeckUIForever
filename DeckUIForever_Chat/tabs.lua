@@ -343,7 +343,6 @@ local function Pick(key)
     end
     Paint()
 end
-ns.PickChatTab = Pick
 
 local function Place()
     if not bar then return end

@@ -141,7 +141,7 @@ function ns.TargetPos(mapID)
 
     local questID = ns.ST.GetSuperTrackedQuestID()
     if questID and questID > 0 then
-        if C_QuestLog.GetNextWaypointForMap then   -- Mists: none, its quest marks below
+        if C_QuestLog.GetNextWaypointForMap then
             x, y = C_QuestLog.GetNextWaypointForMap(questID, mapID)
             if Valid(x, y) then return x, y end
         end
@@ -170,9 +170,7 @@ function ns.TargetName()
     if not ns.ST.IsSuperTrackingAnything() then return end
     local questID = ns.ST.GetSuperTrackedQuestID()
     if questID and questID > 0 then
-        -- Mists names a quest through C_QuestLog.GetQuestInfo
-        local title = C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(questID)
-            or C_QuestLog.GetQuestInfo and C_QuestLog.GetQuestInfo(questID)
+        local title = C_QuestLog.GetTitleForQuestID(questID)
         if title and title ~= "" then return title end
     end
     if ns.ST.IsSuperTrackingUserWaypoint() then return "Waypoint" end
@@ -192,23 +190,13 @@ local function TrackedQuests()
     local function Add(id)
         if id and id > 0 and not seen[id] then
             seen[id] = true
-            -- Mists has no distance to a quest: the tracker's order then
-            local distSq, onContinent
-            if C_QuestLog.GetDistanceSqToQuest then distSq, onContinent = C_QuestLog.GetDistanceSqToQuest(id) end
+            local distSq, onContinent = C_QuestLog.GetDistanceSqToQuest(id)
             if not (onContinent and ns.Plain(distSq)) then distSq = math.huge end
             list[#list + 1] = { id = id, dist = distSq, order = #list }
         end
     end
-    if C_QuestLog.GetQuestIDForQuestWatchIndex then
-        for i = 1, C_QuestLog.GetNumQuestWatches() do Add(C_QuestLog.GetQuestIDForQuestWatchIndex(i)) end
-        for i = 1, C_QuestLog.GetNumWorldQuestWatches() do Add(C_QuestLog.GetQuestIDForWorldQuestWatchIndex(i)) end
-    else
-        -- Mists: the old watch list, as its WatchFrame reads it
-        for i = 1, GetNumQuestWatches() do
-            local logIndex = GetQuestIndexForWatch(i)
-            Add(logIndex and select(8, GetQuestLogTitle(logIndex)))
-        end
-    end
+    for i = 1, C_QuestLog.GetNumQuestWatches() do Add(C_QuestLog.GetQuestIDForQuestWatchIndex(i)) end
+    for i = 1, C_QuestLog.GetNumWorldQuestWatches() do Add(C_QuestLog.GetQuestIDForWorldQuestWatchIndex(i)) end
     table.sort(list, function(a, b)
         if a.dist ~= b.dist then return a.dist < b.dist end
         return a.order < b.order

@@ -392,12 +392,6 @@ local function HideBlizzardRaid()
     container:SetParent(hidden)
 end
 
-function ns.BlizzardRaidHidden()
-    local container = (CompactRaidFrameManager and CompactRaidFrameManager.container)
-        or CompactRaidFrameContainer
-    return container and container:GetParent() == hidden
-end
-
 -------------------------------------------------------------------
 -- Arrangement: columns or rows, by group, role or class
 -------------------------------------------------------------------
@@ -455,8 +449,9 @@ function ns.ApplyRaidLayout()
     if rows then
         across, down = PER_GROUP * (w + GAP) - GAP, GROUPS * (h + VGap()) - GAP
     end
-    ns.raidHolder:SetSize(across, down)
+    -- the holder carries the secure headers: protected in a fight
     ns.OutOfCombat("raidLayout", function()
+        ns.raidHolder:SetSize(across, down)
         for _, tile in ipairs(ns.raidTiles) do SizeTile(tile) end
         for group, header in ipairs(ns.raidHeaders) do Configure(header, group) end
         LayoutTest()
@@ -470,8 +465,8 @@ end
 function ns.ApplyRaidScale()
     if not ns.raidHeaders then return end
     local scale = ns.DeviceDB().raidScale or 1
-    ns.raidHolder:SetScale(scale)
     ns.OutOfCombat("raidScale", function()
+        ns.raidHolder:SetScale(scale)
         for _, header in ipairs(ns.raidHeaders) do header:SetScale(scale) end
         for _, f in ipairs(testFrames) do f:SetScale(scale) end
         if ns.PartyHealPlaceRegen then ns.PartyHealPlaceRegen() end   -- the mana line above the raid

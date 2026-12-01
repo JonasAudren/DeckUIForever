@@ -93,7 +93,6 @@ local NUM_PAGES = math.max(
 -------------------------------------------------------------------
 local config = {
     showGrid = true,
-    clickOnDown = true,
     hideElements = { macro = true, hotkey = false, equipped = false },
     text = {
         hotkey = {
@@ -332,7 +331,6 @@ end
 -- The bars
 -------------------------------------------------------------------
 local bars = {}   -- n -> { holder, header, buttons, tag }
-ns.bars = bars
 
 -- a bar's settings; the first time, a bar the game showed stays on
 local function Settings(n)

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckUIForever
-## Notes: Hub for the DeckUIForever modules: DeckUI for World of Warcraft: Forever - unit frames, cross hotbar and more for Steam Deck and PC
+## Notes: Hub for the DeckUIForever modules: DeckUI for World of Warcraft: Forever - unit frames, action bars and more for Steam Deck and PC
 ## Author: Gottlieb
 ## Version: 1.6.1
 ## IconTexture: Interface\AddOns\DeckUIForever\textures\face_a
