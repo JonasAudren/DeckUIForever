@@ -66,6 +66,125 @@ function D.FlatBox(frame, alpha, edge)
     return bg, lines
 end
 
+-------------------------------------------------------------------
+-- The FFXIV slot look: Bars, the totem bar and Pad (quality check
+-- 2026-12-01, step 5; three copies before, the mask twice on disk)
+-------------------------------------------------------------------
+D.SLOT_MASK = "Interface\\AddOns\\DeckUIForever\\textures\\slot_rounded"
+
+-- An empty slot is a faint shade under a thin light outline, as FFXIV's
+-- hotbar draws its slots; the icon sits trimmed behind the rounded mask.
+-- The shade goes below Blizzard's icon (BACKGROUND -7), the outline over
+-- everything. opts: icon (texture, default b.icon), slotAlpha (0.2),
+-- glows (true: b.DeckHover/DeckPushed/DeckChecked, hover and checked
+-- driven here, pushed left to the caller - a mouse and a pad press differ).
+-- Returns the mask and the shade.
+function D.SlotLook(b, opts)
+    opts = opts or {}
+    local mask = b:CreateMaskTexture()
+    mask:SetTexture(D.SLOT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(b)
+
+    local slot = b:CreateTexture(nil, "BACKGROUND", nil, -7)
+    slot:SetAllPoints()
+    slot:SetTexture(D.SLOT_MASK)
+    slot:SetVertexColor(0, 0, 0, opts.slotAlpha or 0.2)
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local line = b:CreateTexture(nil, "OVERLAY", nil, 6)
+        line:SetTexture("Interface\\Buttons\\WHITE8x8")
+        line:SetVertexColor(0.85, 0.85, 0.85, 0.3)
+        if side == "TOP" or side == "BOTTOM" then
+            line:SetPoint(side .. "LEFT")
+            line:SetPoint(side .. "RIGHT")
+            line:SetHeight(1)
+        else
+            line:SetPoint("TOP" .. side)
+            line:SetPoint("BOTTOM" .. side)
+            line:SetWidth(1)
+        end
+    end
+
+    local icon = opts.icon or b.icon
+    if icon then
+        icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+        icon:AddMaskTexture(mask)
+    end
+
+    if opts.glows then
+        local fx = CreateFrame("Frame", nil, b)
+        fx:SetAllPoints()
+        fx:SetFrameLevel(b:GetFrameLevel() + 3)
+        local function Glow(r, g, bl, a)
+            local t = fx:CreateTexture(nil, "OVERLAY")
+            t:SetAllPoints()
+            t:SetTexture("Interface\\Buttons\\WHITE8x8")
+            t:SetVertexColor(r, g, bl, a)
+            t:SetBlendMode("ADD")
+            t:AddMaskTexture(mask)
+            t:Hide()
+            return t
+        end
+        b.DeckHover = Glow(1, 1, 1, 0.15)
+        b.DeckPushed = Glow(1, 0.85, 0.3, 0.4)
+        b.DeckChecked = Glow(0.3, 0.7, 1, 0.3)
+        b:HookScript("OnEnter", function(self) self.DeckHover:Show() end)
+        b:HookScript("OnLeave", function(self) self.DeckHover:Hide() end)
+        hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
+    end
+    return mask, slot
+end
+
+-- the cooldown sweep as a dark rounded square; swipeAlpha nil keeps the colour
+function D.SlotSwipe(cd, swipeAlpha)
+    if not cd then return end
+    cd:SetSwipeTexture(D.SLOT_MASK)
+    if swipeAlpha then cd:SetSwipeColor(0, 0, 0, swipeAlpha) end
+    cd:SetDrawEdge(false)
+end
+
+-- The recast timer in FFXIV's look (owner's wish, 2026-11-09, first in
+-- Bars): the game's own countdown on the Cooldown widget, large and white
+-- in the middle, whole seconds, the global cooldown with the sweep only.
+-- Nothing reads start or duration - they may be secret in a fight; the
+-- widget counts in C, only its font, place and thresholds are set.
+-- ownsNumbers: our slots switch the numbers on and off with Bars' "Recast
+-- timer" (D.ApplyRecastNumbers); Blizzard's buttons (totem bar, Pad) keep
+-- their own switch (the game's countdown option) and only get the look.
+local RECAST_FONT = "DeckUIForeverRecastFont"
+local recastFont = CreateFont(RECAST_FONT)
+recastFont:SetFont(D.FONT, 18, "THICKOUTLINE")
+recastFont:SetTextColor(1, 1, 1)
+recastFont:SetShadowColor(0, 0, 0, 0.8)
+recastFont:SetShadowOffset(1, -1)
+
+local recastOwned = {}
+local function RecastNumbersShown()
+    return not (DeckUIForeverBarsDB and DeckUIForeverBarsDB.cdNumbers == false)
+end
+
+function D.RecastLook(cd, ownsNumbers)
+    if not cd or cd.DeckRecast then return end
+    cd.DeckRecast = true
+    if not pcall(cd.SetCountdownFont, cd, RECAST_FONT) then return end
+    pcall(cd.SetCountdownMillisecondsThreshold, cd, 0)    -- whole seconds, as FFXIV
+    pcall(cd.SetMinimumCountdownDuration, cd, 2000)       -- the global cooldown: sweep only
+    local fs = cd.GetCountdownFontString and cd:GetCountdownFontString()
+    if fs then
+        fs:ClearAllPoints()
+        fs:SetPoint("CENTER", cd, "CENTER", 1, 0)
+        fs:SetJustifyH("CENTER")
+    end
+    if ownsNumbers then
+        cd:SetHideCountdownNumbers(not RecastNumbersShown())
+        recastOwned[#recastOwned + 1] = cd
+    end
+end
+
+function D.ApplyRecastNumbers()
+    local hide = not RecastNumbersShown()
+    for _, cd in ipairs(recastOwned) do cd:SetHideCountdownNumbers(hide) end
+end
+
 -- A Blizzard panel button in the flat look: its three-piece red art at
 -- alpha 0 (textures only, the template's scripts stay), our box instead,
 -- a lighter fill under the mouse.

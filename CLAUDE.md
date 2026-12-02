@@ -1530,8 +1530,18 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   `ns.KeyGlyph(parent, key, size, fallback)` (partyheal `Glyph`/`KeyPicture`, padheal's bar; the round tag's picture is
   still its own). padheal's `FriendKeys`/`ShiftKeys` are `ModifierKeys(friend)`. `ns.HotTopRank` keeps its own walk.
   **BuffState** reads a unit's HELPFUL list once per frame (`Scan`, cache `scans`, dropped on that unit's UNIT_AURA and
-  wiped on REGEN_DISABLED/ENABLED and GROUP_ROSTER_UPDATE), the answers unchanged. Next: step 5, the shared slot look
-  (Bars, totem bar, Pad).
+  wiped on REGEN_DISABLED/ENABLED and GROUP_ROSTER_UPDATE), the answers unchanged. Committed as dab16be; owner's test:
+  "alles passt".
+- **Step 5 (same day, owner: "weiter mit Schritt 5"; uncommitted, untested in game; a new texture in the hub - the client
+  needs a restart)**: **the FFXIV slot look lives in the hub's widgets.lua**: `D.SLOT_MASK` (`DeckUIForever\textures\
+  slot_rounded.tga`; the two identical copies in Bars and Pad are deleted), `D.SlotLook(b, { icon, slotAlpha, glows })`
+  (mask, shade, outline, trimmed icon; with `glows` `b.DeckHover/DeckPushed/DeckChecked`, hover and checked driven there,
+  the pushed glow left to the caller - Bars by the mouse and GLOBAL_MOUSE_UP, Pad by `SetButtonState`; returns mask,
+  shade), `D.SlotSwipe(cd, alpha)`, `D.RecastLook(cd, ownsNumbers)` and `D.ApplyRecastNumbers()` (the recast timer, moved
+  from Bars' `CooldownLook`; font object `DeckUIForeverRecastFont`). Bars' `Style`, the totem bar's `Dress` and Pad's
+  `Dress` use them. **New**: the totem bar and Pad get the recast numbers' look (font, centre, whole seconds, GCD sweep
+  only) with `ownsNumbers` false - whether numbers show there stays the game's countdown option, Bars' "Recast timer"
+  switches only Bars' own slots. Next: step 6, the compendium's speed and the Questing data layer.
 
 ## Audit
 

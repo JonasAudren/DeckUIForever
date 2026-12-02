@@ -32,7 +32,6 @@ local D = DeckUIForever
 -- no protected call runs tainted in combat. Undo needs a reload.
 -- DeckUIForeverPadDB: glyphs, emptyGlyph, focusPanel, slotAlpha.
 -------------------------------------------------------------------
-local MASK = "Interface\\AddOns\\DeckUIForever_Pad\\textures\\slot_rounded"
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local FOCUS_ATLAS = "gamepad-actionbar-focus-bg-section"
 local SQUARE_FILL_MASK = "UI-HUD-ActionBar-IconFrame-Mask"
@@ -93,11 +92,7 @@ local function ApplySquare(b)
     if b.CircleMask then b.CircleMask:Hide() end
     if b.SquareMask then b.SquareMask:Hide() end
     if b.IconMask then b.IconMask:Hide() end
-    if b.cooldown then
-        b.cooldown:SetSwipeTexture(MASK)
-        b.cooldown:SetSwipeColor(0, 0, 0, 0.7)
-        b.cooldown:SetDrawEdge(false)
-    end
+    D.SlotSwipe(b.cooldown, 0.7)
     PlaceGlyph(b)
 end
 
@@ -105,36 +100,11 @@ local function Dress(b)
     if not b or dressed[b] then return end
     dressed[b] = true
 
-    local mask = b:CreateMaskTexture()
-    mask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetAllPoints(b)
-
-    -- the slot: the shade below Blizzard's icon (BACKGROUND -7), the
-    -- outline over everything, as the Bars module draws its slots
-    local slot = b:CreateTexture(nil, "BACKGROUND", nil, -7)
-    slot:SetAllPoints()
-    slot:SetTexture(MASK)
-    slot:SetVertexColor(0, 0, 0, DeckUIForeverPadDB.slotAlpha)
+    -- the slot as the Bars module draws it (the hub's D.SlotLook): shade,
+    -- outline, the icon behind the rounded mask, hover and checked glows;
+    -- the pushed glow follows Blizzard's button state (below)
+    local mask, slot = D.SlotLook(b, { slotAlpha = DeckUIForeverPadDB.slotAlpha, glows = true })
     b.DeckSlot = slot
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local line = b:CreateTexture(nil, "OVERLAY", nil, 6)
-        line:SetTexture(WHITE)
-        line:SetVertexColor(0.85, 0.85, 0.85, 0.3)
-        if side == "TOP" or side == "BOTTOM" then
-            line:SetPoint(side .. "LEFT")
-            line:SetPoint(side .. "RIGHT")
-            line:SetHeight(1)
-        else
-            line:SetPoint("TOP" .. side)
-            line:SetPoint("BOTTOM" .. side)
-            line:SetWidth(1)
-        end
-    end
-
-    if b.icon then
-        b.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-        b.icon:AddMaskTexture(mask)
-    end
     if b.Flash then b.Flash:AddMaskTexture(mask) end
     if b.SpecialActionIcon then b.SpecialActionIcon:AddMaskTexture(mask) end
 
@@ -162,29 +132,12 @@ local function Dress(b)
     -- the empty-slot glyph art: a setting (read once; a reload to change)
     if b.SlotArt and not DeckUIForeverPadDB.emptyGlyph then Fade(b.SlotArt) end
 
-    -- our states: hover white, pressed gold, checked blue, as the Bars module glows
-    local fx = CreateFrame("Frame", nil, b)
-    fx:SetAllPoints()
-    fx:SetFrameLevel(b:GetFrameLevel() + 3)
-    local function Glow(r, g, bl, a)
-        local t = fx:CreateTexture(nil, "OVERLAY")
-        t:SetAllPoints()
-        t:SetTexture(WHITE)
-        t:SetVertexColor(r, g, bl, a)
-        t:SetBlendMode("ADD")
-        t:AddMaskTexture(mask)
-        t:Hide()
-        return t
-    end
-    b.DeckHover = Glow(1, 1, 1, 0.15)
-    b.DeckPushed = Glow(1, 0.85, 0.3, 0.4)
-    b.DeckChecked = Glow(0.3, 0.7, 1, 0.3)
-    b:HookScript("OnEnter", function(self) self.DeckHover:Show() end)
-    b:HookScript("OnLeave", function(self) self.DeckHover:Hide() end)
-    -- a pad press is not a mouse press: Blizzard sets the button state
+    -- our states (hover white, pressed gold, checked blue) are the hub's
+    -- glows; a pad press is not a mouse press: Blizzard sets the button state
     hooksecurefunc(b, "SetButtonState", function(self, state) self.DeckPushed:SetShown(state == "PUSHED") end)
-    hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
     if b.GetChecked and b:GetChecked() then b.DeckChecked:Show() end
+    -- the recast numbers' look; whether they show stays the game's option
+    D.RecastLook(b.cooldown, false)
 
     if b.Count then b.Count:SetFont(D.FONT, 12, "OUTLINE") end
 

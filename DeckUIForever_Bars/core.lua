@@ -30,7 +30,7 @@ local LAB = LibStub("LibActionButton-1.0")
 -------------------------------------------------------------------
 local SIZE, GAP = 36, 3
 local TAG = 16      -- the number tag at the left end
-local MASK = "Interface\\AddOns\\DeckUIForever_Bars\\textures\\slot_rounded"
+local MASK = D.SLOT_MASK   -- the hub's (widgets.lua), shared with the totem bar and Pad
 
 -- bar number (Blizzard's, as Edit Mode names them) -> first action slot,
 -- binding command prefix, Blizzard's buttons
@@ -115,51 +115,18 @@ local function ButtonConfig(info, i)
     local c = CopyTable(config)
     c.keyBoundTarget = info.command .. i
     c.hideElements.hotkey = DeckUIForeverBarsDB.hideKeys and true or false
-    -- the recast timer in the slot (ours, see CooldownLook) instead of
+    -- the recast timer in the slot (ours, the hub's D.RecastLook) instead of
     -- following Blizzard's "countdownForCooldowns" setting
     c.cooldownCount = DeckUIForeverBarsDB.cdNumbers ~= false
     return c
 end
 
 -------------------------------------------------------------------
--- The recast timer in FFXIV's look (owner's wish, 2026-11-09)
+-- The recast timer in FFXIV's look (owner's wish, 2026-11-09): the hub's
+-- D.RecastLook (widgets.lua) since the quality check of 2026-12-01; the
+-- switch is DeckUIForeverBarsDB.cdNumbers (default on).
 -------------------------------------------------------------------
--- FFXIV dims the slot under a clockwise sweep and writes the seconds
--- left large and white in the middle of the icon, a dark edge around the
--- digits, no "s" and no decimals; the global cooldown gets the sweep
--- only. The numbers are the game's own countdown on the Cooldown widget:
--- the cooldown's start and duration may be secret in combat (LAB hands
--- the slot a duration object), so nothing here reads them - the widget
--- counts in C. Only its font, place and thresholds are set.
--- DeckUIForeverBarsDB.cdNumbers (default on).
-local CD_FONT = "DeckUIForeverBarsRecastFont"
-local recastFont = CreateFont(CD_FONT)
-recastFont:SetFont(D.FONT, 18, "THICKOUTLINE")
-recastFont:SetTextColor(1, 1, 1)
-recastFont:SetShadowColor(0, 0, 0, 0.8)
-recastFont:SetShadowOffset(1, -1)
-
-local cooldowns = {}   -- every slot's Cooldown widget that wears the look
-
-local function CooldownNumbersShown()
-    return not (DeckUIForeverBarsDB and DeckUIForeverBarsDB.cdNumbers == false)
-end
-
-local function CooldownLook(cd)
-    if not cd or cd.DeckRecast then return end
-    cd.DeckRecast = true
-    cd:SetCountdownFont(CD_FONT)
-    cd:SetCountdownMillisecondsThreshold(0)    -- whole seconds, as FFXIV
-    cd:SetMinimumCountdownDuration(2000)       -- the global cooldown: sweep only
-    local fs = cd:GetCountdownFontString()
-    if fs then
-        fs:ClearAllPoints()
-        fs:SetPoint("CENTER", cd, "CENTER", 1, 0)
-        fs:SetJustifyH("CENTER")
-    end
-    cd:SetHideCountdownNumbers(not CooldownNumbersShown())
-    cooldowns[#cooldowns + 1] = cd
-end
+local function CooldownLook(cd) D.RecastLook(cd, true) end
 
 -------------------------------------------------------------------
 -- The FFXIV slot look (DeckUI Cross's bars.lua)
@@ -178,36 +145,10 @@ mouseUp:SetScript("OnEvent", function()
 end)
 
 local function Style(b)
-    local mask = b:CreateMaskTexture()
-    mask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetAllPoints(b)
+    -- shade, outline, the icon behind the mask, hover and checked glows:
+    -- the hub's slot look; the pushed glow follows the mouse here (below)
+    D.SlotLook(b, { glows = true })
 
-    -- the empty slot: a faint shade (Blizzard's icon is in BACKGROUND,
-    -- ours goes below it at -7) and a thin light outline on top of
-    -- everything, as FFXIV's hotbar draws its slots
-    local slot = b:CreateTexture(nil, "BACKGROUND", nil, -7)
-    slot:SetAllPoints()
-    slot:SetTexture(MASK)
-    slot:SetVertexColor(0, 0, 0, 0.2)
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local line = b:CreateTexture(nil, "OVERLAY", nil, 6)
-        line:SetTexture("Interface\\Buttons\\WHITE8x8")
-        line:SetVertexColor(0.85, 0.85, 0.85, 0.3)
-        if side == "TOP" or side == "BOTTOM" then
-            line:SetPoint(side .. "LEFT")
-            line:SetPoint(side .. "RIGHT")
-            line:SetHeight(1)
-        else
-            line:SetPoint("TOP" .. side)
-            line:SetPoint("BOTTOM" .. side)
-            line:SetWidth(1)
-        end
-    end
-
-    if b.icon then
-        b.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-        b.icon:AddMaskTexture(mask)
-    end
     if b.NormalTexture then
         b.NormalTexture:SetTexture(nil)
         b.NormalTexture:SetAlpha(0)
@@ -225,34 +166,13 @@ local function Style(b)
     end
     b.SetHighlightTexture, b.SetPushedTexture, b.SetCheckedTexture = Nop, Nop, Nop
 
-    local fx = CreateFrame("Frame", nil, b)
-    fx:SetAllPoints()
-    fx:SetFrameLevel(b:GetFrameLevel() + 3)
-    local function Glow(r, g, bl, a)
-        local t = fx:CreateTexture(nil, "OVERLAY")
-        t:SetAllPoints()
-        t:SetTexture("Interface\\Buttons\\WHITE8x8")
-        t:SetVertexColor(r, g, bl, a)
-        t:SetBlendMode("ADD")
-        t:AddMaskTexture(mask)
-        t:Hide()
-        return t
-    end
-    b.DeckHover = Glow(1, 1, 1, 0.15)
-    b.DeckPushed = Glow(1, 0.85, 0.3, 0.4)
-    b.DeckChecked = Glow(0.3, 0.7, 1, 0.3)
-    b:HookScript("OnEnter", function(self) self.DeckHover:Show() end)
-    b:HookScript("OnLeave", function(self) self.DeckHover:Hide() end)
     b:HookScript("OnMouseDown", function(self) self.DeckPushed:Show() end)
     b:HookScript("OnMouseUp", function(self) self.DeckPushed:Hide() end)
     b:HookScript("OnHide", function(self) self.DeckPushed:Hide() end)
     styled[#styled + 1] = b
-    hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
 
     if b.cooldown then
-        b.cooldown:SetSwipeTexture(MASK)
-        b.cooldown:SetSwipeColor(0, 0, 0, 0.7)
-        b.cooldown:SetDrawEdge(false)
+        D.SlotSwipe(b.cooldown, 0.7)
         CooldownLook(b.cooldown)
     end
     if b.Border then b.Border:SetAlpha(0) end
@@ -467,8 +387,7 @@ end
 -- pet slots directly
 function ns.ApplyCooldownNumbers()
     ns.ApplyKeys()
-    local hide = not CooldownNumbersShown()
-    for _, cd in ipairs(cooldowns) do cd:SetHideCountdownNumbers(hide) end
+    D.ApplyRecastNumbers()
 end
 
 -- shows our bars and hides Blizzard's (or gives them back), out of combat

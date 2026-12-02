@@ -15,40 +15,15 @@ local D = DeckUIForever
 -- are hidden and ours added; the bar keeps its place and is moved in Edit
 -- Mode. DeckUIForeverBarsDB.totemBar, a reload to undo.
 -------------------------------------------------------------------
-local MASK = "Interface\\AddOns\\DeckUIForever_Bars\\textures\\slot_rounded"
 local dressed = false
 
--- the slot look on one of Blizzard's buttons: the shade and outline of our
--- own slots, the icon behind the rounded mask, Blizzard's art faded
+-- the slot look on one of Blizzard's buttons: the hub's shade and outline
+-- (D.SlotLook, as our own slots), the icon behind the rounded mask,
+-- Blizzard's art faded
 local function Dress(b)
     if not b or b.DeckDressed then return end
     b.DeckDressed = true
-    local mask = b:CreateMaskTexture()
-    mask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetAllPoints(b)
-    local slot = b:CreateTexture(nil, "BACKGROUND", nil, -7)
-    slot:SetAllPoints()
-    slot:SetTexture(MASK)
-    slot:SetVertexColor(0, 0, 0, 0.2)
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local line = b:CreateTexture(nil, "OVERLAY", nil, 6)
-        line:SetTexture("Interface\\Buttons\\WHITE8x8")
-        line:SetVertexColor(0.85, 0.85, 0.85, 0.3)
-        if side == "TOP" or side == "BOTTOM" then
-            line:SetPoint(side .. "LEFT")
-            line:SetPoint(side .. "RIGHT")
-            line:SetHeight(1)
-        else
-            line:SetPoint("TOP" .. side)
-            line:SetPoint("BOTTOM" .. side)
-            line:SetWidth(1)
-        end
-    end
-    local icon = b.icon or _G[(b:GetName() or "") .. "Icon"]
-    if icon then
-        icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-        icon:AddMaskTexture(mask)
-    end
+    D.SlotLook(b, { icon = b.icon or _G[(b:GetName() or "") .. "Icon"] })
     -- Blizzard's ring art and the empty-slot art: faded, and kept faded
     -- when Blizzard sets them again (a texture coordinate change does not
     -- touch alpha, so the hooks only guard SetTexture and SetAtlas)
@@ -68,8 +43,9 @@ local function Dress(b)
         hooksecurefunc(normal, "SetAtlas", function(self) self:SetAlpha(0) end)
     end
     if b.cooldown then
-        b.cooldown:SetSwipeTexture(MASK)
-        b.cooldown:SetDrawEdge(false)
+        D.SlotSwipe(b.cooldown)
+        -- the recast numbers' look; whether they show stays the game's option
+        D.RecastLook(b.cooldown, false)
     end
     -- the hotkey text in our font, where Blizzard puts it
     local hotkey = b.HotKey or _G[(b:GetName() or "") .. "HotKey"]
