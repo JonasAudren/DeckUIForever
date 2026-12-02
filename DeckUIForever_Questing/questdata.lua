@@ -282,7 +282,7 @@ end
 local function FromQuestie(id)
     local q = questieQuests[id]
     if q ~= nil then return q or nil end
-    if not QDB then questieQuests[id] = false return nil end
+    if not QDB then return nil end   -- not cached: Questie may still come
     local ok, raw = pcall(QDB.QueryQuest, id, QUEST_KEYS)
     if not ok or type(raw) ~= "table" then questieQuests[id] = false return nil end
     local startedBy, finishedBy = raw[6] or {}, raw[7] or {}
@@ -349,9 +349,17 @@ function Data.SortCategory(areaOrSort)
     return sortCategory[areaOrSort]
 end
 
--- the merged record; our own part is read fresh every time (it grows
--- while you play), Questie's is cached
-function Data.Quest(id)
+-- the merged record, kept until Data.Reset or until our own entry of the
+-- quest changes (ns.Own.Touch forgets it): the compendium's lists, sorts
+-- and chains ask for the same quests many times over (quality check
+-- 2026-12-01, step 6)
+local merged = {}
+
+function Data.Forget(id)
+    merged[id] = nil
+end
+
+local function Merge(id)
     local qq = FromQuestie(id)
     local own = ns.Own and ns.Own.Quest(id)
     if not (qq or own) then return nil end
@@ -396,12 +404,33 @@ function Data.Quest(id)
     return q
 end
 
--- every quest id any source knows, as a set (built fresh: our own data grows)
+function Data.Quest(id)
+    local q = merged[id]
+    if q == nil then
+        q = Merge(id) or false
+        merged[id] = q
+    end
+    return q or nil
+end
+
+-- the name alone, without merging a record: the search reads it for
+-- every quest known
+function Data.Name(id)
+    local qq = FromQuestie(id)
+    if qq and qq.name then return qq.name end
+    local own = ns.Own and ns.Own.Quest(id)
+    return own and own.n or nil
+end
+
+-- every quest id any source knows, as a set; kept until Data.Reset (the
+-- window resets on show and on quest progress)
+local allIDs
 function Data.AllQuestIDs()
-    local set = {}
-    for id in pairs(QDB and QDB.QuestPointers or EMPTY) do set[id] = true end
-    if ns.Own then for id in pairs(ns.Own.All()) do set[id] = true end end
-    return set
+    if allIDs then return allIDs end
+    allIDs = {}
+    for id in pairs(QDB and QDB.QuestPointers or EMPTY) do allIDs[id] = true end
+    if ns.Own then for id in pairs(ns.Own.All()) do allIDs[id] = true end end
+    return allIDs
 end
 
 -- the game's title when it has one (localised), else Questie's, else ours
@@ -426,14 +455,10 @@ function Data.Tag(id)
     if own and own.t then return own.t end
 end
 
--- "+" elite, "D" dungeon, "R" raid, "P" pvp: the quest log's letters
-local TAG_SUFFIX = { [1] = "+", [81] = "D", [62] = "R", [88] = "R", [89] = "R", [41] = "P", [83] = "++", [84] = "", [21] = "" }
+-- "+" elite, "D" dungeon, "R" raid, "P" pvp: the quest log's letters,
+-- the hub's table (the tracker's titles use the same)
 function Data.Suffix(id)
-    local tagID, tagName = Data.Tag(id)
-    if not tagID then return "" end
-    local s = TAG_SUFFIX[tagID]
-    if s then return s end
-    return tagName and tagName:sub(1, 1) or ""
+    return D.QuestTagSuffix(Data.Tag(id))
 end
 
 function Data.Completed(id)
@@ -575,7 +600,7 @@ local npcs, objects, items = {}, {}, {}
 local function QuestieNPC(id)
     local n = npcs[id]
     if n ~= nil then return n or nil end
-    if not QDB then npcs[id] = false return nil end
+    if not QDB then return nil end
     local ok, raw = pcall(QDB.QueryNPC, id, { "name", "spawns", "zoneID" })
     if not ok or type(raw) ~= "table" then npcs[id] = false return nil end
     n = { id = id, name = raw[1] or ("NPC " .. id), spawns = type(raw[2]) == "table" and raw[2] or {}, zone = raw[3] or 0 }
@@ -586,7 +611,7 @@ end
 local function QuestieObject(id)
     local o = objects[id]
     if o ~= nil then return o or nil end
-    if not QDB then objects[id] = false return nil end
+    if not QDB then return nil end
     local ok, raw = pcall(QDB.QueryObject, id, { "name", "spawns", "zoneID" })
     if not ok or type(raw) ~= "table" then objects[id] = false return nil end
     o = { id = id, name = raw[1] or ("Object " .. id), spawns = type(raw[2]) == "table" and raw[2] or {}, zone = raw[3] or 0 }
@@ -904,7 +929,8 @@ end
 
 -- our own data grows while you play: the window rebuilds the tree on show
 function Data.Reset()
-    zoneMap, categories, importedMap = nil, nil, nil
+    zoneMap, categories, importedMap, allIDs = nil, nil, nil, nil
+    wipe(merged)
 end
 
 -------------------------------------------------------------------
@@ -936,6 +962,7 @@ function ns.InitData()
                 if ns.RefreshCompendium then ns.RefreshCompendium() end
                 ns.Print("Questie is up; the compendium reads its database now.")
             else
+                Data.Reset()   -- records merged before Questie was bound
                 BecomeReady()
             end
             if ns.Import then ns.Import.OnQuestieUp() end   -- a pending guided import, or the hint

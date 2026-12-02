@@ -57,13 +57,10 @@ ns.MapPoint = function(mapID, x, y) return UiMapPoint.CreateFromCoordinates(mapI
 -- (west is pi/2). Map x grows east, map y grows south.
 local TWO_PI = 2 * math.pi
 
+-- the hub's D.PlayerMapPosition, nothing at all without a position
 function ns.PlayerPos()
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if not mapID then return end
-    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not pos then return end
-    local x, y = pos:GetXY()
-    if not ns.Plain(x, y) or (x == 0 and y == 0) then return end
+    local mapID, x, y = D.PlayerMapPosition()
+    if not x then return end
     return mapID, x, y
 end
 

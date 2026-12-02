@@ -109,13 +109,7 @@ local function WriteQuest(id)
     q.b = qq.breadcrumbFor > 0 and qq.breadcrumbFor or nil
     q.k = SetOrNil(qq.classOnly)
     q.y = SetOrNil(qq.raceOnly)
-    if #qq.objectives > 0 then
-        local texts = {}
-        for _, text in ipairs(qq.objectives) do
-            if type(text) == "string" and text ~= "" then texts[#texts + 1] = text:sub(1, 200) end
-        end
-        if #texts > 0 then q.o = texts end
-    end
+    q.o = ns.Own.Texts(qq.objectives) or q.o
     if qq.repeatable or qq.daily then q.d = true end
     return true
 end

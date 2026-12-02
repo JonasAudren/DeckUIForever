@@ -27,6 +27,12 @@
   Final Fantasy XIV look as on our action bars - large and white in the
   middle, whole seconds. Whether they show follows the game's own
   cooldown numbers option.
+- Quest compendium: faster. The search, the lists and the chains no
+  longer rebuild every quest's data again and again, the count at the
+  bottom no longer walks all quests every second, and a running scan
+  redraws the window once a second instead of forty times.
+- Fixed: with Questie starting late, the compendium could miss Questie's
+  data for quests it had looked at before.
 - Removed: the "Cross hotbar" placeholder page and module switch. The
   module was never built; the action bars are the Bars module, the Steam
   Deck keeps Blizzard's controller bars (in our look with the Pad module).

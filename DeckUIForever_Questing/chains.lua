@@ -79,19 +79,25 @@ local function Order(ids)
             if inSet[p] then indeg[id] = indeg[id] + 1 end
         end
     end
-    local function Level(id)
+    -- the levels read once per component: the pick compares them often
+    -- (quality check 2026-12-01, step 6)
+    local levels = {}
+    for _, id in ipairs(ids) do
         local q = ns.Data.Quest(id)
-        return q and q.level or 0
+        levels[id] = q and q.level or 0
     end
+    local function Level(id) return levels[id] or 0 end
     local ready, ordered, placed = {}, {}, {}
     for _, id in ipairs(ids) do if indeg[id] == 0 then ready[#ready + 1] = id end end
+    -- the lowest level waiting, ties by id: one pass, no sort per step
     local function Pick()
-        table.sort(ready, function(a, b)
+        local best = 1
+        for i = 2, #ready do
+            local a, b = ready[i], ready[best]
             local la, lb = Level(a), Level(b)
-            if la ~= lb then return la < lb end
-            return a < b
-        end)
-        return table.remove(ready, 1)
+            if la < lb or (la == lb and a < b) then best = i end
+        end
+        return table.remove(ready, best)
     end
     while #ordered < #ids do
         if #ready == 0 then

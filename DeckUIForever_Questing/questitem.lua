@@ -62,12 +62,11 @@ local pending = false
 -------------------------------------------------------------------
 -- Which item
 -------------------------------------------------------------------
+-- Blizzard's choice, as the Quests tracker reads it (D.QuestLogItem)
 local function ItemOf(questID)
     local logIndex = C_QuestLog.GetLogIndexForQuestID(questID)
-    if not logIndex then return nil end
-    local link, icon, _, showWhenComplete = GetQuestLogSpecialItemInfo(logIndex)
+    local link, icon = D.QuestLogItem(logIndex, C_QuestLog.IsComplete(questID))
     if not link then return nil end
-    if C_QuestLog.IsComplete(questID) and not showWhenComplete then return nil end
     return { link = link, icon = icon, logIndex = logIndex, questID = questID }
 end
 

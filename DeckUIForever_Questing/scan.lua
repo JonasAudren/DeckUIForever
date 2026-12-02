@@ -44,13 +44,7 @@ local function Store(id)
     if not q.n or q.n == "" then q.n = title end
     local tag = C_QuestLog.GetQuestTagInfo(id)
     if tag and tag.tagID and not q.t then q.t = tag.tagID end
-    if not q.o then
-        local list = {}
-        for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-            if o.text and o.text ~= "" then list[#list + 1] = o.text:sub(1, 200) end
-        end
-        if #list > 0 then q.o = list end
-    end
+    if not q.o then q.o = ns.Own.GameObjectives(id) end
     local okR, repeatable = pcall(C_QuestLog.IsRepeatableQuest, id)
     if okR and repeatable then q.d = true end
     -- the level, if the game answers it for a quest not in the log (to be

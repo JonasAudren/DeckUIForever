@@ -272,10 +272,7 @@ local function Level(q)
     return q and q.level or 0
 end
 
-local function LevelColor(level)
-    local c = GetQuestDifficultyColor(level or 1)
-    return ("|cff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255)
-end
+local LevelColor = D.QuestLevelHex   -- the tracker's titles use the same
 
 -- "[12+] Name" in the difficulty colour, the name in the state's colour
 local function QuestText(id, state)
@@ -426,8 +423,8 @@ local function ListedQuests()
     if #text >= 2 then
         local found = {}
         for id in pairs(Data.AllQuestIDs()) do
-            local q = Data.Quest(id)
-            if q and q.name:lower():find(text, 1, true) then
+            local name = Data.Name(id)
+            if name and name:lower():find(text, 1, true) then
                 found[#found + 1] = id
                 if #found >= 300 then break end
             end
@@ -440,13 +437,15 @@ local function ListedQuests()
     return node.zone.quests, false, node.title
 end
 
+-- each entry carries its level and title, read once: the sorts below
+-- compare them many times
 local function Filtered(ids)
     local d = ns.db()
     local list = {}
     for _, id in ipairs(ids) do
         local state, reason = Data.State(id)
         if not (d.hideDone and state == "done") and not (d.onlyMine and state == "foreign") then
-            list[#list + 1] = { id = id, state = state, reason = reason }
+            list[#list + 1] = { id = id, state = state, reason = reason, level = Level(Data.Quest(id)), title = Data.Title(id) }
         end
     end
     return list
@@ -476,7 +475,7 @@ local function DrawList()
         row.right:SetText(STATE_SQUARE[e.state] or "")
         row.sel:SetShown(selectedQuest == e.id)
         row.tip = e.reason and (Data.STATE_TITLES[e.state] .. ": " .. e.reason) or Data.STATE_TITLES[e.state]
-        row.tipTitle = Data.Title(e.id)
+        row.tipTitle = e.title
         row.id = e.id
         row:SetScript("OnClick", function(self)
             selectedQuest = self.id
@@ -500,7 +499,7 @@ local function DrawList()
         for i, e in ipairs(entries) do Quest(e, C.GREY .. i .. ".|r ") end
     elseif #entries > 400 then
         -- thousands of names: the first 400 by name, the rest through the search box
-        table.sort(entries, function(a, b) return Data.Title(a.id) < Data.Title(b.id) end)
+        table.sort(entries, function(a, b) return a.title < b.title end)
         Header(("%d quests - the first 400 by name, the search box finds the rest"):format(#entries))
         for i = 1, 400 do Quest(entries[i]) end
     else
@@ -514,9 +513,8 @@ local function DrawList()
             local g = groups[state]
             if g then
                 table.sort(g, function(a, b)
-                    local la, lb = Level(Data.Quest(a.id)), Level(Data.Quest(b.id))
-                    if la ~= lb then return la < lb end
-                    return Data.Title(a.id) < Data.Title(b.id)
+                    if a.level ~= b.level then return a.level < b.level end
+                    return a.title < b.title
                 end)
                 y = y - 4
                 Header(("%s (%d)"):format(Data.STATE_TITLES[state], #g))
@@ -846,7 +844,16 @@ function ns.ToggleCompendium(arg)
 end
 
 for _, e in ipairs({ "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do ns.On(e, Progress) end
-ns.On("QUEST_DATA_LOAD_RESULT", function() if win:IsShown() then ns.RefreshCompendium() end end)
+-- the server's answers (a title, objectives) come in floods while the
+-- scan runs, forty a second: one redraw a second at most
+local loadRefresh
+ns.On("QUEST_DATA_LOAD_RESULT", function()
+    if loadRefresh or not win:IsShown() then return end
+    loadRefresh = C_Timer.NewTimer(1, function()
+        loadRefresh = nil
+        if win:IsShown() then ns.RefreshCompendium() end
+    end)
+end)
 
 function ns.InitCompendium()
     D.MakeMovable(win, "Compendium", DeckUIForeverQuestingDB)

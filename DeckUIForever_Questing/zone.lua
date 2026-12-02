@@ -63,16 +63,15 @@ end
 -------------------------------------------------------------------
 -- "[12+] Title" in the Quests module's tracker
 -------------------------------------------------------------------
-local SUFFIX = { [1] = "+", [81] = "D", [62] = "R", [88] = "R", [89] = "R", [41] = "P" }
-
+-- the colour and the tag letter are the hub's (D.QuestLevelHex,
+-- D.QuestTagSuffix), the same the compendium shows
 function D.DecorateQuestTitle(questID, title)
     if not (ns.db() and ns.db().titleLevels) or not title then return title end
     local level = C_QuestLog.GetQuestDifficultyLevel(questID)
     if not level or not ns.Plain(level) or level <= 0 then return title end
     local tagInfo = C_QuestLog.GetQuestTagInfo(questID)
-    local suffix = tagInfo and SUFFIX[tagInfo.tagID] or ""
-    local c = GetQuestDifficultyColor(level)
-    return ("|cff%02x%02x%02x[%d%s]|r %s"):format(c.r * 255, c.g * 255, c.b * 255, level, suffix, title)
+    local suffix = D.QuestTagSuffix(tagInfo and tagInfo.tagID)
+    return ("%s[%d%s]|r %s"):format(D.QuestLevelHex(level), level, suffix, title)
 end
 
 -- the tracker redraws on the watch list's event; re-sorting fires it

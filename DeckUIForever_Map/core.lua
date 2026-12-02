@@ -71,11 +71,7 @@ end
 -- The colour the game gives a quest of that level, read at the point of
 -- the range nearest the player: yellow while the player is inside the
 -- range, green or grey once above it, orange or red while below it.
-local function LevelColor(level)
-    local c = GetQuestDifficultyColor and GetQuestDifficultyColor(level)
-    if c and c.r then return c.r, c.g, c.b end
-    return 1, 0.82, 0
-end
+local LevelColor = D.QuestLevelColor
 
 -- "10-20" (or "60" for a single level) and its colour, or nothing
 function ns.ZoneLevelText(mapID)

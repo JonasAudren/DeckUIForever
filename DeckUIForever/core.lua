@@ -158,6 +158,52 @@ function D.HoldFaded(frame, on, mouse)
     if mouse then D.NoMouse(frame, not on) end
 end
 
+-- Quest helpers shared by Quests, Questing and Map (quality check
+-- 2026-12-01, step 6): the game's difficulty colour of a quest level,
+-- the quest log's tag letter, a log entry's usable item, and where the
+-- player stands.
+function D.QuestLevelColor(level)
+    local c = GetQuestDifficultyColor and GetQuestDifficultyColor(level or 1)
+    if c and c.r then return c.r, c.g, c.b end
+    return 1, 0.82, 0
+end
+
+function D.QuestLevelHex(level)
+    local r, g, b = D.QuestLevelColor(level)
+    return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+
+-- "+" elite, "D" dungeon, "R" raid, "P" pvp, "++" legendary; a tag not
+-- in the list gives its name's first letter when the name is passed
+local QUEST_TAG_SUFFIX = { [1] = "+", [81] = "D", [62] = "R", [88] = "R", [89] = "R", [41] = "P", [83] = "++", [84] = "", [21] = "" }
+function D.QuestTagSuffix(tagID, tagName)
+    if not tagID then return "" end
+    local s = QUEST_TAG_SUFFIX[tagID]
+    if s then return s end
+    return type(tagName) == "string" and tagName:sub(1, 1) or ""
+end
+
+-- a log entry's usable item as Blizzard decides it
+-- (QuestUtil.QuestShowsItemByIndex): link and icon, or nothing
+function D.QuestLogItem(logIndex, complete)
+    if not logIndex then return nil end
+    local link, icon, _, showWhenComplete = GetQuestLogSpecialItemInfo(logIndex)
+    if link and (not complete or showWhenComplete) then return link, icon end
+    return nil
+end
+
+-- the player's map and place on it (0..1); x and y nil where the map
+-- gives no position (an instance) or a secret one
+function D.PlayerMapPosition()
+    local mapID = C_Map.GetBestMapForUnit("player")
+    if not mapID then return nil end
+    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+    if not pos then return mapID end
+    local x, y = pos:GetXY()
+    if not D.Plain(x, y) or (x == 0 and y == 0) then return mapID end
+    return mapID, x, y
+end
+
 -- A round mask over the whole frame: add it to every texture that should
 -- be cut to a circle (orbs, rings, spec buttons, auras).
 function D.RoundMask(frame)

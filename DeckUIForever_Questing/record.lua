@@ -32,6 +32,7 @@ local shipped = ns.SHIPPED or { quests = {}, npcs = {}, lines = {} }
 
 local function db() return DeckUIForeverQuestDataDB end
 local allCache
+local statsDirty = true   -- Own.Stats counts again when something changed
 local EMPTY = {}
 
 -------------------------------------------------------------------
@@ -47,8 +48,12 @@ function Own.Quest(id)
     return db().quests[id] or shipped.quests[id]
 end
 
--- the recorded entry, made from the shipped one if there is one
+-- the recorded entry, made from the shipped one if there is one; every
+-- write goes through here, so the merged record of the quest is
+-- forgotten (questdata.lua) and the counts are made again
 function Own.Touch(id)
+    statsDirty = true
+    if ns.Data then ns.Data.Forget(id) end
     local q = db().quests[id]
     if not q then
         local base = shipped.quests[id]
@@ -64,6 +69,7 @@ function Own.NPC(id)
 end
 
 function Own.TouchNPC(id)
+    statsDirty = true
     local n = db().npcs[id]
     if not n then
         local base = shipped.npcs[id]
@@ -114,6 +120,7 @@ end
 -- after the import wrote or cleared whole tables
 function Own.Reload()
     allCache, sortsCache = nil, nil
+    statsDirty = true
 end
 
 -- every quest id known to our own data, as a set
@@ -146,6 +153,25 @@ local function Add(list, value)
     return list
 end
 
+-- objective texts as we keep them: strings only, 200 letters each, nil
+-- when none is left (the detail page, the log, the scan and the import
+-- all store through this)
+function Own.Texts(list)
+    local out = {}
+    for _, text in ipairs(list or EMPTY) do
+        if type(text) == "string" and text ~= "" then out[#out + 1] = text:sub(1, 200) end
+    end
+    return #out > 0 and out or nil
+end
+
+-- a quest's objectives as the game lists them (the log, or a quest the
+-- server loaded)
+function Own.GameObjectives(questID)
+    local list = {}
+    for _, o in ipairs(C_QuestLog.GetQuestObjectives(questID) or EMPTY) do list[#list + 1] = o.text end
+    return Own.Texts(list)
+end
+
 -- a link: before opened after
 function Own.Link(before, after)
     if not (before and after) or before == after or before <= 0 or after <= 0 then return end
@@ -157,13 +183,10 @@ end
 -------------------------------------------------------------------
 -- Where you stand
 -------------------------------------------------------------------
+-- the map, and the position in percent when the map gives one
 local function PlayerSpot()
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if not mapID then return end
-    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not pos then return mapID end
-    local x, y = pos:GetXY()
-    if not ns.Plain(x, y) or (x == 0 and y == 0) then return mapID end
+    local mapID, x, y = D.PlayerMapPosition()
+    if not x then return mapID end
     return mapID, x * 100, y * 100
 end
 
@@ -270,8 +293,7 @@ local function OnDetail(_, questStartItemID)
         q.g = Add(q.g or {}, key)
         Follows(id, key)
     end
-    local objectives = GetObjectiveText and GetObjectiveText()
-    if objectives and objectives ~= "" and not q.o then q.o = { objectives:sub(1, 200) } end
+    if not q.o then q.o = Own.Texts({ GetObjectiveText and GetObjectiveText() }) end
 end
 
 -- the log knows the level and the tag
@@ -282,13 +304,7 @@ local function OnAccepted(_, questID)
     local q = Seen(questID, info and info.title, info and info.difficultyLevel or info and info.level, info and info.frequency and info.frequency > 0)
     local tag = C_QuestLog.GetQuestTagInfo(questID)
     if tag and tag.tagID then q.t = tag.tagID end
-    if not q.o then
-        local list = {}
-        for _, o in ipairs(C_QuestLog.GetQuestObjectives(questID) or {}) do
-            if o.text and o.text ~= "" then list[#list + 1] = o.text:sub(1, 200) end
-        end
-        if #list > 0 then q.o = list end
-    end
+    if not q.o then q.o = Own.GameObjectives(questID) end
     -- taken right after a hand-in at the same NPC, without a detail page (auto accept)
     if UnitExists("questnpc") and not UnitIsPlayer("questnpc") then Follows(questID, GiverKey("questnpc")) end
 end
@@ -324,6 +340,7 @@ function Own.HarvestLines(mapID, force)
             count = count + 1
             local okQ, ids = pcall(C_QuestLine.GetQuestLineQuests, lineID)
             ids = okQ and type(ids) == "table" and ids or {}
+            statsDirty = true
             local line = db().lines[lineID] or {}
             db().lines[lineID] = line
             line.n = entry.questLineName or line.n
@@ -357,7 +374,14 @@ end
 -------------------------------------------------------------------
 -- Counting, startup
 -------------------------------------------------------------------
-function Own.Stats()
+-- counted again only when something changed, and then at most every
+-- five seconds: the compendium's footer asks every second, and after an
+-- import there are tens of thousands of quests to walk (quality check
+-- 2026-12-01, step 6)
+local stats, statsAt = nil, 0
+local STATS_EVERY = 5
+
+local function Count()
     local quests, named, placed, linked, npcs, lines = 0, 0, 0, 0, 0, 0
     for id in pairs(Own.All()) do
         quests = quests + 1
@@ -369,7 +393,14 @@ function Own.Stats()
     for _ in pairs(db().npcs) do npcs = npcs + 1 end
     for _ in pairs(shipped.npcs) do npcs = npcs + 1 end
     for _ in pairs(db().lines) do lines = lines + 1 end
-    return quests, named, placed, linked, npcs, lines
+    return { quests, named, placed, linked, npcs, lines }
+end
+
+function Own.Stats()
+    if not stats or (statsDirty and GetTime() - statsAt >= STATS_EVERY) then
+        stats, statsAt, statsDirty = Count(), GetTime(), false
+    end
+    return unpack(stats)
 end
 
 function Own.PrintStats()

@@ -1541,7 +1541,23 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   from Bars' `CooldownLook`; font object `DeckUIForeverRecastFont`). Bars' `Style`, the totem bar's `Dress` and Pad's
   `Dress` use them. **New**: the totem bar and Pad get the recast numbers' look (font, centre, whole seconds, GCD sweep
   only) with `ownsNumbers` false - whether numbers show there stays the game's countdown option, Bars' "Recast timer"
-  switches only Bars' own slots. Next: step 6, the compendium's speed and the Questing data layer.
+  switches only Bars' own slots.
+- **Step 6 (2026-12-02, `/reload` is enough)**: **quest helpers in the hub's core.lua**: `D.QuestLevelColor(level)` (r, g,
+  b, gold fallback) and `D.QuestLevelHex`, `D.QuestTagSuffix(tagID, tagName)` (one tag table; the name's first letter only
+  when a name is passed), `D.QuestLogItem(logIndex, complete)` (link, icon), `D.PlayerMapPosition()` (mapID, x, y in 0..1,
+  x/y nil without a position). Used by Questing `D.DecorateQuestTitle`, `Data.Suffix`, the compendium's level colour,
+  Map's zone level colour, Quests `ns.QuestItem`, Questing's `ItemOf`, Nav `ns.PlayerPos` and record's `PlayerSpot`.
+  **Compendium speed**: `Data.Quest` caches the merged record (`merged`, wiped by `Data.Reset`; `ns.Own.Touch` - every
+  write to our own data goes through it - calls `Data.Forget(id)`); `Data.AllQuestIDs` is cached until `Data.Reset`; the
+  search reads `Data.Name(id)` instead of merging records; the list's entries carry level and title read once for the
+  sorts; `Own.Stats` counts again only when `statsDirty` (Touch, TouchNPC, Reload, a harvested line) and at most every 5 s;
+  QUEST_DATA_LOAD_RESULT redraws the window at most once a second (the scan sends forty a second); the chains read a
+  component's levels once and pick the lowest in one pass instead of sorting per step. **Fixed**: Questie's quest, NPC
+  and object caches stored "none" while Questie was not bound yet, so a Questie that started late stayed empty for those
+  ids. **Objective texts** go through `Own.Texts(list)` / `Own.GameObjectives(questID)` (detail page, log, scan, import).
+  **Left as it is, on purpose**: Questie stays a live source beside the import (the report's "Questie only for the
+  import" would drop its doable reasoning - breadcrumbs, exclusive groups, professions - and its Journey groups); the
+  shape conversions stay with it. Next: step 7, splitting panel.lua.
 
 ## Audit
 

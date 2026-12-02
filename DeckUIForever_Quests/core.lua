@@ -701,12 +701,10 @@ function ns.FindQuestGroup(questID)
 end
 
 -- A quest's usable item, as Blizzard decides it (QuestUtil.QuestShowsItemByIndex)
+-- (the hub's D.QuestLogItem, which Questing's quest item key reads too)
 function ns.QuestItem(logIndex, complete)
-    if not logIndex then return nil end
-    local link, icon, _, showWhenComplete = GetQuestLogSpecialItemInfo(logIndex)
-    if link and (not complete or showWhenComplete) then
-        return { type = "item", value = link, icon = icon, logIndex = logIndex }
-    end
+    local link, icon = D.QuestLogItem(logIndex, complete)
+    if link then return { type = "item", value = link, icon = icon, logIndex = logIndex } end
     return nil
 end
 
