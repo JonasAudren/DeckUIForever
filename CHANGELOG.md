@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.2
 
 - Whisper windows: an invite button ("+") in the title bar. It invites
   the one you whisper with; a Battle.net friend is invited on the
@@ -42,6 +42,8 @@
   lines less). The settings window's code is split into smaller files,
   and the quest helpers of the Quests, Questing, Map and Nav modules are
   shared.
+- Files were added and moved: restart the game once after the update,
+  a /reload is not enough.
 
 ## 1.6.1
 
