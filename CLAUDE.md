@@ -1706,3 +1706,9 @@ hub's toc, made 2026-11-05); the secret and the variable in the GitHub repo are 
    battleground's score, the dispel frame on raid tiles (commit 235c685, Release workflow run 46406030188,
    CurseForge file id 9929533). Seen in game before by the owner: the drag fix ("Getestet, passt"). Not
    recorded as seen: the buff icons on the rows, the enemy casts, the four other fixes.
+   **Released**: v1.6.2 on 2026-12-02 at the owner's word ("Release 1.6.2 machen"): the whisper window's invite
+   button and the quality check's seven steps (fixes, dead code and Cross removed, hub building blocks, Orbs kit,
+   shared slot look with recast numbers on the totem bar and Pad, compendium speed, panel.lua split; commit
+   3c02599, Release workflow run 46841742367, CurseForge file id 9964557). Seen in game before by the owner: every
+   step ("Getestet, alles passt" after each) and the invite button. Release comment at
+   dist/release-comment-1.6.2.md.
