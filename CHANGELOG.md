@@ -39,7 +39,9 @@
 - Behind the scenes: about 550 lines of code from retail and Mists of
   Pandaria and from the removed windows taken out, and the small helpers
   every module carried a copy of now live once in the hub (about 230
-  lines less).
+  lines less). The settings window's code is split into smaller files,
+  and the quest helpers of the Quests, Questing, Map and Nav modules are
+  shared.
 
 ## 1.6.1
 

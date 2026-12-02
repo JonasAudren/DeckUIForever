@@ -24,6 +24,11 @@ widgets.lua
 gamepad.lua
 reputation.lua
 panel.lua
+panel_reset.lua
+panel_search.lua
+panel_start.lua
+panel_pages.lua
+slash.lua
 console.lua
 profiles.lua
 actionbars.lua

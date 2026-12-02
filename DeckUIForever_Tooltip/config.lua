@@ -44,4 +44,5 @@ D.RegisterModule("Tooltip", {
             "The cheapest buyout from your last auction house scan, and a stack's whole value.")
     end,
 })
+D.PAGE_FRAMES.Tooltip = { "Tooltip" }
 D.PAGE_RESET.Tooltip = { db = "DeckUIForeverTooltipDB" }

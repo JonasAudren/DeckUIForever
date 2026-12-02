@@ -973,6 +973,14 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
 
 ## The settings window (menu review 2026-11-07, owner: "das komplette Menü, Aufbau und Texte einfacher")
 
+- **Files (split 2026-12-02, quality step 7)**, in this toc order: `panel.lua` (the window, `PAGE_GROUPS`/
+  `PAGE_NAMES`/`PAGE_PARENT`, sidebar, page scroll, footer and reload bar, `AddTab`/`ShowTab`, `D.ToggleConfig`,
+  the module switch, `D.MODULE_DESCRIPTIONS`, `StubPage`, `D.FindPage`/`D.PageList`; hands its locals to the
+  others as `D.PanelParts`), `panel_reset.lua` (`D.PAGE_FRAMES`, `D.PAGE_RESET` and their key matchers),
+  `panel_search.lua` (the option search), `panel_start.lua` (Start page, `D.MODULE_SHORT`, `START_GROUPS`,
+  `PRESETS`), `panel_pages.lua` (Screen, Targets, Windows, Loot, Devices, then the stand-ins), `slash.lua`
+  (`/df`: tables `COMMANDS`, `PREFIXES`, `DEBUG_COMMANDS`, then a page by name). Below, "panel.lua" means
+  these files.
 - `D.PAGE_GROUPS` in panel.lua: General (Modules = key `General`, Devices, Screen, Targets, Windows - the
   three hub pages are top-level now, no `PAGE_PARENT`; as sub-pages of the Overview they were listed only
   while it was on show), Frames (Orbs = "Unit frames" with its sub-pages Player, Target, Target of target,
@@ -1557,7 +1565,15 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   ids. **Objective texts** go through `Own.Texts(list)` / `Own.GameObjectives(questID)` (detail page, log, scan, import).
   **Left as it is, on purpose**: Questie stays a live source beside the import (the report's "Questie only for the
   import" would drop its doable reasoning - breadcrumbs, exclusive groups, professions - and its Journey groups); the
-  shape conversions stay with it. Next: step 7, splitting panel.lua.
+  shape conversions stay with it.
+- **Step 7 (2026-12-02, `/reload` not enough - new files, restart the game)**: panel.lua (1,639 lines) split into
+  six files (see "The settings window"), nothing changed in behaviour. `/df` is tables instead of an if-chain,
+  asked in the chain's old order (whole word, word with arguments - a prefix whose function is missing falls
+  through to the pages as before -, debug report, page by name). The hub's `PAGE_FRAMES`/`PAGE_RESET` entries for
+  Bars, Map and Tooltip are gone - the modules' config.lua set them and always overrode the hub's;
+  `PAGE_FRAMES.Tooltip` moved into the Tooltip module (it had only the reset rule). The quality check's seven
+  steps are done; still open from the report: `D.DATA_KEYS` (reset `keep` vs profiles' `MODULE_SKIP`), the
+  `print` field for `D.RegisterModule`, the five Orbs timers into one, and the "noch offen" list of Part 1.
 
 ## Audit
 
