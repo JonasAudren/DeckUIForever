@@ -22,6 +22,9 @@
 - Questing: the quest item button is gone; the quest items stand in the
   quest tracker only, and the one your "Quest item: use it" key uses
   shows the key's name. The key works as before.
+- Fix: /df errors now lists errors that happen while the modules load
+  at login; before, the chat said an error was caught and the list
+  stayed empty.
 
 ## 1.6.2
 
