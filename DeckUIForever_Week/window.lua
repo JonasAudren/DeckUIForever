@@ -56,14 +56,27 @@ title:SetText("This week")
 local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", 2, 2)
 
-local resetText = win:CreateFontString(nil, "OVERLAY")
+-- The table with its headings and the reset line sit on a sheet of their
+-- own: the Stats module shows the sheet as its tab "This week" (owner
+-- 2026-12-03: "die weekly Seite ins Stat Modul integrieren"), this window
+-- only while the Stats module is not loaded. D.WeekSheet moves it.
+local sheet = CreateFrame("Frame", nil, win)
+local SHEET_W = W - 24
+local function SheetInWindow()
+    sheet:ClearAllPoints()
+    sheet:SetPoint("TOPLEFT", 12, -14)
+    sheet:SetPoint("BOTTOMRIGHT", -12, 12)
+end
+SheetInWindow()
+
+local resetText = sheet:CreateFontString(nil, "OVERLAY")
 resetText:SetFont(D.FONT, 12, "OUTLINE")
-resetText:SetPoint("TOPRIGHT", -34, -14)
+resetText:SetPoint("TOPRIGHT", -22, 0)
 resetText:SetTextColor(0.7, 0.7, 0.7)
 
 -- the column headings, each with its explanation
-local header = CreateFrame("Frame", nil, win)
-header:SetPoint("TOPLEFT", 12, -40)
+local header = CreateFrame("Frame", nil, sheet)
+header:SetPoint("TOPLEFT", 0, -26)
 header:SetSize(W - 44, 18)
 do
     local x = PAD
@@ -98,9 +111,9 @@ do
 end
 
 -- the scrolling content
-local scroll = CreateFrame("ScrollFrame", "DeckWeekScroll", win, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -62)
-scroll:SetPoint("BOTTOMRIGHT", -32, 12)
+local scroll = CreateFrame("ScrollFrame", "DeckWeekScroll", sheet, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 0, -48)
+scroll:SetPoint("BOTTOMRIGHT", -20, 0)
 local content = CreateFrame("Frame", nil, scroll)
 local CW = W - 44
 content:SetSize(CW, 10)
@@ -404,7 +417,7 @@ end
 
 function ns.Refresh()
     if ns.UpdateButton then ns.UpdateButton() end
-    if not win:IsShown() or not DeckUIForeverWeekDB then return end
+    if not sheet:IsVisible() or not DeckUIForeverWeekDB then return end
     resetText:SetText("Reset in " .. Duration(C_DateAndTime.GetSecondsUntilWeeklyReset()))
 
     Begin()
@@ -440,16 +453,42 @@ function ns.Refresh()
     content:SetHeight(math.max(-y, 10))
 end
 
-win:SetScript("OnShow", function()
-    expanded[ns.CharKey()] = true
-    ns.Snapshot()
-    ns.Refresh()
-end)
+-- the sheet into a parent (the Stats module's page) or, with none, back
+-- into this window; snapshot: take this character's week anew first
+function D.WeekSheet(parent, snapshot)
+    parent = parent or win
+    if sheet:GetParent() ~= parent then
+        sheet:SetParent(parent)
+        if parent == win then
+            SheetInWindow()
+        else
+            sheet:ClearAllPoints()
+            sheet:SetPoint("TOP")
+            sheet:SetPoint("BOTTOM")
+            sheet:SetWidth(SHEET_W)
+        end
+        sheet:Show()
+    end
+    if snapshot then
+        expanded[ns.CharKey()] = true
+        ns.Snapshot()   -- refreshes too
+    else
+        ns.Refresh()
+    end
+end
+
+win:SetScript("OnShow", function() D.WeekSheet(nil, true) end)
 -- the D-pad on the Steam Deck (hub, gamepad.lua)
 if D.GamepadWindow then D.GamepadWindow(win, { close = close }) end
 
+-- with the Stats module loaded, the week opens as its tab (D.StatsWeek, Stats' week.lua)
 function ns.Toggle()
-    win:SetShown(not win:IsShown())
+    if D.StatsWeek then
+        win:Hide()
+        D.StatsWeek()
+    else
+        win:SetShown(not win:IsShown())
+    end
 end
 
 -------------------------------------------------------------------

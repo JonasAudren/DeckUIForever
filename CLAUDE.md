@@ -33,6 +33,7 @@ DeckUIForever_Quests/ phase 3: objective tracker with quest timers (/quests)
 DeckUIForever_Questing/ 2026-11-07, owner's wish: the NPC dialog on autopilot, reward marks, zone tracking,
                     the quest item key, the quest compendium on Questie's database (/questing, /compendium)
 DeckUIForever_Week/   phase 5 (2026-11-05): the week for every character (/week)
+DeckUIForever_Stats/  2026-12-02, owner's wish: a character statistics window after a community screenshot (/stats)
 DeckUIForever_Bars/   2026-11-05, owner's wish outside the plan: the eight action bars in FFXIV's hotbar look
                     for keyboard and mouse (page "Bars", /df bars); LibActionButton as DeckUI Cross carries it
                     Cross (phase 4) follows; D.MODULE_ADDONS in core.lua names it already, and a module
@@ -1281,6 +1282,16 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   `Repeatable`/`RepeatOK`/`CostsMoney` in dialog.lua), Restock's budget and `IsVisible`, oUF's `colorTapping`,
   the reset keys `ahScan`/`ahStyle`/`groupStyle`, Week's `worldBosses` collector. The rest of the report is open.
 
+- **Click to target on the enemy list - built, failed, removed (2026-12-03; owner: "ist es möglich die
+  feindesliste klickbar zu machen?", "Ja, bauen", after three failed game tests "Ja, ausbauen")**: do not try
+  again. Three builds with SecureActionButtons over the rows (header with SecureHandlerAttributeTemplate, unit
+  watch, combat driver); the last one placed its buttons and got the clicks, but **the game refuses nameplate tokens as a
+  target**: `TargetUnit("nameplateN")` and `[@nameplateN]` do nothing (warcraft.wiki.gg UnitToken; a macro
+  condition `[@nameplate2,harm,nodead]` gave 0 for an existing enemy). Targeting "mouseover" with the button's
+  `unit` = nameplateN fails too: hovering a frame with a nameplate unit does not make it the mouseover (owner's
+  chat: "mouseover no, target is the row's enemy: no"). By name (`/targetexact`) cannot follow the list in a
+  fight: the restricted environment has no `UnitName`. The patch of the removed code is not kept in the repo.
+
 - **Enemy casts on the enemy list (2026-11-27, owner: "Warnung vor gegnerischen Zaubern ... gleich in unsere
   Gegnerliste einbauen")**: `enemies.lua`, option `enemyCasts` (on, live, `ns.ApplyEnemyCasts`; Enemies page). Came
   out of the question what the closed combat log leaves us (an external log-file tool and a SavedVariables bridge
@@ -1575,6 +1586,43 @@ PADLTRIGGER and **Ctrl = PADLSHOULDER** (not RT); `PVEFrame` and `PlayerSpellsFr
   steps are done; still open from the report: `D.DATA_KEYS` (reset `keep` vs profiles' `MODULE_SKIP`), the
   `print` field for `D.RegisterModule`, the five Orbs timers into one, and the "noch offen" list of Part 1.
 
+## Stats (2026-12-02, owner: "kannst du das Fenster nachbauen?" with a screenshot of a statistics window from the wowforever community; for 1.7.0; owner 2026-12-03 in game: "stats scheint zu funktionieren")
+
+- `DeckUIForever_Stats` (LoadOnDemand, `DeckUIForeverStatsDB`, off by default; junction in the client's AddOns made the
+  same day - the client needs a restart). Hub: `Stats` in `MODULE_ADDONS`/`MODULE_ORDER`/`MODULE_OFF_BY_DEFAULT`, both
+  description tables, `START_GROUPS` (Bags and info), `PAGE_GROUPS` (Info, "Statistics"), `/df stats` (`D.PrintStats`),
+  profiles' `MODULE_SKIP` (`chars`), `release-common.ps1`, README, CHANGELOG `## 1.7.0`. `PAGE_FRAMES.Stats` /
+  `PAGE_RESET.Stats` come from the module's config.lua. Dock button "stats" (order 5).
+- **Every number is the game's** (`GetStatistic`, `GetComparisonStatistic`); nothing is counted by us. The statistic IDs
+  could not be confirmed for Forever (wowhead/wiki gave names only), so core.lua `Walk()`s every statistics category once
+  (`GetStatisticsCategoryList`, `GetCategoryNumAchievements(cat, true)`, `GetAchievementInfo(cat, i)`) and `Resolve(key)`
+  matches data.lua's lower-case English `names`, then the `find` pattern (`sum` adds all hits - raids entered), then retail
+  IDs from memory (`ids`) - so on a German client only the keys with `ids` are found. `/stats ids` prints per key: by
+  name / by id / not found, with the statistic's name; `/stats find <word>` and `/stats cats` list what the client has.
+  **Fix data.lua from that printout.** `Parse` turns the game's text into a number: coin icons (`|T...GoldIcon`, or the
+  atlas `|A:coin-gold`) into copper, else the digits; "--" is nil.
+- Session gains (the green "+N"): `chars[key].session`, set on PLAYER_ENTERING_WORLD with `isInitialLogin` and not
+  `isReloadingUi` (a /reload keeps it), `/stats session` restarts it. `chars[key].v` is the Characters tab's snapshot
+  (on show, on logout, 3 s after quest/death/money/CRITERIA_UPDATE).
+- Compare: `ns.Compare(unit)` - `SetAchievementComparisonUnit`, waits for INSPECT_ACHIEVEMENT_READY (GUID checked unless
+  secret), then shows the window with `ns.other`; the window's hide ends it (`ClearAchievementComparisonUnit`). "With
+  Inspect" (`withInspect`, on) is a post-hook on `InspectUnit`. Professions and skill lines are not shown for others.
+- window.lua: 920x600 `DeckStatsWindow`, sky fill (`sky` night/day/plain, a vertical gradient), gold edge, portrait,
+  five tabs (`ns.NewPage`), Me/Target/Refresh, four tiles, three columns of two boxes (`ns.SECTIONS`), footer (Sky,
+  With Inspect, emote line). pages.lua: a scrolling table `NewList`; Dungeons & Raids and PvP = a statistics category
+  by name or retail id (14807 / 21) with its children on the left; Skills = `GetProfessions` (fallback Classic's
+  `GetSkillLineInfo`) and `GetSkillLineInfo` lines beside the Skills category (132); Characters = `ns.CHAR_COLS`.
+- **Open, only the game answers**: whether Forever has the statistics API and the categories at all (`/df stats`
+  prints MISSING otherwise), which names it uses, whether `GetStatistic` gives coin icons or atlases for gold, whether the
+  comparison works on Forever's realms, and the look.
+- **Tab "This week" (2026-12-03, owner: "bitte die weekly Seite ins Stat Modul integrieren"; seen in game the same day: "funktioniert, sieht gut aus")**: the
+  Week module stays its own addon and keeps collecting; its window.lua puts headings, reset line and table on a
+  `sheet`, and `D.WeekSheet(parent, snapshot)` moves the sheet onto Stats' page `week` (week.lua, centred, 696 wide)
+  or back into `DeckWeekWindow` (nil parent). Week's `ns.Refresh` draws while `sheet:IsVisible()`. Week's
+  `ns.Toggle` (/week, dock, key binding, its settings button) calls `D.StatsWeek` when Stats is loaded, so the
+  standalone window only shows with Stats off. With Week off the page offers "Turn on the module Week"
+  (`D.SetModuleEnabled`). The table keeps Week's grey look inside Stats' night fill.
+
 ## Audit
 
 A scripted pass over the repo (2026-11-05, script in the session's scratchpad, easy to rewrite): syntax of
@@ -1712,3 +1760,37 @@ hub's toc, made 2026-11-05); the secret and the variable in the GitHub repo are 
    3c02599, Release workflow run 46841742367, CurseForge file id 9964557). Seen in game before by the owner: every
    step ("Getestet, alles passt" after each) and the invite button. Release comment at
    dist/release-comment-1.6.2.md.
+
+## Consumables row (2026-12-03, owner: "ein kleines Consumable-Fenster ... immer das beste Consumable einer Art ... als Mage ein extra Knopf zum Wasser herzaubern"; for 1.7.0, untested in game)
+
+- `DeckUIForever_Bars/consumables.lua` (toc after totem.lua; a new file, the client needs a restart), option
+  `consumables` (off, live, `ns.ApplyConsumables`; Bars page under "Other bars"; Move name "Consumables"; follows
+  bar scale and opacity through `ns.ApplyBars`/`ns.extraRows`). Six SecureActionButtons (type item, `item:ID`) for
+  food, drink, health potion, mana potion, healthstone, bandage - only the kinds you carry show - and for mages
+  `DeckUIForeverConjureWater` (type spell, the highest "Conjure Water" rank in the spell book by subtext).
+- **Kinds are read from the English tooltip** (`C_TooltipInfo.GetBagItem`, "Use:" lines with "Restores", once per
+  item ID in `known`): seated + health = food, seated + mana = drink, health/"life" unseated = potion (or healthstone
+  by name), mana unseated = mana potion (mana gems too), "Heals N damage" = bandage. Best = most restored within your
+  level, ties: conjured first, then the smaller stack. A non-English client would find nothing.
+- Choice and layout out of combat only (`pending`, PLAYER_REGEN_ENABLED); in a fight counts and cooldowns update,
+  an empty slot greys. Bag events scan once per 0.3 s. `/df bars` prints the picks (`ns.PrintConsumables`).
+- **First test (same day): no row, a "Lua error was caught" line, `/df errors` empty.** Two bugs: (1)
+  `D.SlotLook(b, { glows = true })` hooked `SetChecked`, which a plain Button lacks - the error stopped
+  consumables.lua at its first slot; SlotLook now hooks only when `b.SetChecked` exists. (2) errors.lua: errors
+  raised while core.lua's ADDON_LOADED loads the modules (before errors.lua's own ADDON_LOADED) were saved with no
+  session and pruned at once; they now get the current session. **Errors at a module's file load were invisible
+  in `/df errors` before this fix.**
+- **Open, only the game answers**: Forever's exact tooltip wording (healthstone "life"?), whether mana gems should
+  count as mana potions, the default place (bottom centre, 260 right of the middle, 130 up).
+
+
+## Quest item in the tracker only (2026-12-03, owner: "wir haben doppelte quest items", then "bitte andersrum das questitem in die liste integrieren damit wir weniger fenster haben"; untested in game)
+
+- The Questing module's quest item button (`DeckQuestingItem`, questitem.lua) is no window any more: alpha 0, no
+  mouse, no Move entry ("Quest item" left `D.PAGE_FRAMES.Questing` and `MakeMovable`; the per-device `itemScale`
+  slider is gone, the key stays in the defaults table unused). It still picks the item and the CLICK binding "Quest
+  item: use it" still clicks it. The items stand on the Quests tracker's lines as before; `ns.QuestItem` (Quests
+  core.lua) now carries `questID`, and the tracker button of the key's quest shows the key's name top left
+  (`b.key`, `D.QuestItemKeyLabel(questID)`). The key calls `D.QuestsRequestUpdate` when its quest or its key
+  changes. Option `questItem` reads "Quest item key". An interim build the same day did the opposite (the tracker
+  left the key's item out) - the owner wanted fewer windows.

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.7.0
+
+- New module Stats (off until you switch it on, /stats or the dock):
+  your character's statistics in one window. The overview shows
+  creatures killed, quests, deaths and the most gold you owned, then
+  Combat, Adventure, Wealth, Player vs. Player, Consumed & Collected and
+  your professions - what you gained this session in green. Further tabs
+  for the game's Dungeons & Raids, PvP and Skills statistics and for
+  all your characters side by side. "Target" shows a nearby player's
+  numbers, and inspecting a player can open them too.
+- Stats: a tab "This week" holds the Week module's overview of all your
+  characters. While Stats is on, /week and the Week dock button open
+  that tab; with Stats off the week keeps its own window.
+- Bars: a consumables row (Bars page, off). It shows the best food,
+  drink, health potion, mana potion, healthstone and bandage in your
+  bags, with count and cooldown; a click uses it. Mages get a button
+  that conjures water at their highest rank.
+- Questing: the quest item button is gone; the quest items stand in the
+  quest tracker only, and the one your "Quest item: use it" key uses
+  shows the key's name. The key works as before.
+
 ## 1.6.2
 
 - Whisper windows: an invite button ("+") in the title bar. It invites

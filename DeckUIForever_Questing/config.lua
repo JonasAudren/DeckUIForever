@@ -62,13 +62,8 @@ D.RegisterModule("Questing", {
             "In DeckUIForever's quest tracker every quest reads \"[12] Title\", a + for elite, D for dungeon, R for raid, in the quest log's colours.")
 
         f:Label("The quest item key")
-        f:Checkbox("Quest item button", db, "questItem", function() ns.ApplyQuestItem() end,
-            "A button with the quest item that matters now: the navigation target's, else the nearest tracked quest's. Bind a key under Keybindings > AddOns > DeckUIForever. Move it with Move below.")
-        f:More()
-        f:Slider("Button size (this device)", 0.7, 1.6, 0.05, pct, device, "itemScale", function(v)
-            ns.DeviceDB().itemScale = v
-            ns.ApplyQuestItemScale()
-        end)
+        f:Checkbox("Quest item key", db, "questItem", function() ns.ApplyQuestItem() end,
+            "A key that uses the quest item that matters now: the navigation target's, else the nearest tracked quest's. Bind it under Keybindings > AddOns > DeckUIForever. The items stand in the quest tracker; the one the key uses shows the key's name.")
 
         f:Label("The compendium")
         f:Button("Open the compendium", function() ns.ToggleCompendium() end,

@@ -129,7 +129,11 @@ function D.SlotLook(b, opts)
         b.DeckChecked = Glow(0.3, 0.7, 1, 0.3)
         b:HookScript("OnEnter", function(self) self.DeckHover:Show() end)
         b:HookScript("OnLeave", function(self) self.DeckHover:Hide() end)
-        hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
+        -- only a CheckButton has SetChecked; hooking it on a plain Button raised an error that
+        -- stopped the Bars' consumables.lua at its first slot (owner 2026-12-03, "immer noch nichts")
+        if b.SetChecked then
+            hooksecurefunc(b, "SetChecked", function(self, on) self.DeckChecked:SetShown(on and true or false) end)
+        end
     end
     return mask, slot
 end

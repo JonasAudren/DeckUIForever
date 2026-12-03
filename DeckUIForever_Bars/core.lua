@@ -418,6 +418,7 @@ function ns.ApplyBars()
     -- the stance and pet rows follow the scale and the opacity (stance.lua, pet.lua)
     if ns.ApplyStanceBar then ns.ApplyStanceBar() end
     if ns.ApplyPetBar then ns.ApplyPetBar() end
+    if ns.ApplyConsumables then ns.ApplyConsumables() end
 end
 
 local ev = CreateFrame("Frame")
@@ -452,6 +453,7 @@ function ns.PrintBars()
     if ns.PrintStanceBar then ns.PrintStanceBar() end
     if ns.PrintPetBar then ns.PrintPetBar() end
     if ns.PrintTotemBar then ns.PrintTotemBar() end
+    if ns.PrintConsumables then ns.PrintConsumables() end
 end
 
 local function Init()
@@ -466,6 +468,7 @@ local function Init()
     ns.InitLeaveButton()
     if ns.InitStanceBar then ns.InitStanceBar() end
     if ns.InitPetBar then ns.InitPetBar() end
+    if ns.InitConsumables then ns.InitConsumables() end
     if ns.ApplyTotemBar then ns.ApplyTotemBar() end
     ns.ApplyBars()
 end

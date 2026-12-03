@@ -583,6 +583,10 @@ local function SecureButton(i)
     b.count = b:CreateFontString(nil, "OVERLAY")
     b.count:SetFont(D.FONT, 11, "OUTLINE")
     b.count:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.key = b:CreateFontString(nil, "OVERLAY")
+    b.key:SetFont(D.FONT, 9, "OUTLINE")
+    b.key:SetPoint("TOPLEFT", 1, -1)
+    b.key:SetTextColor(0.9, 0.9, 0.9)
     b.cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
     b.cooldown:SetAllPoints()
     b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -651,6 +655,7 @@ function ns.PlaceSecureButtons()
             b:SetAttribute("item", s.type == "item" and s.value or nil)
             b:SetAttribute("spell", s.type == "spell" and s.value or nil)
             b.icon:SetTexture(s.icon)
+            b.key:SetText(D.QuestItemKeyLabel and s.questID and D.QuestItemKeyLabel(s.questID) or "")
             b:SetScale(s_b)
             b:ClearAllPoints()
             -- the row's top, left of the tracker's edge, in UIParent space;
@@ -702,9 +707,16 @@ end
 
 -- A quest's usable item, as Blizzard decides it (QuestUtil.QuestShowsItemByIndex)
 -- (the hub's D.QuestLogItem, which Questing's quest item key reads too)
+-- The quest items stand here only: the Questing module's quest item key has
+-- no button on screen any more (owner 2026-12-03: "das Questitem in die Liste
+-- integrieren damit wir weniger Fenster haben"); the item its key uses
+-- carries the key's name in the corner (D.QuestItemKeyLabel, questitem.lua).
 function ns.QuestItem(logIndex, complete)
     local link, icon = D.QuestLogItem(logIndex, complete)
-    if link then return { type = "item", value = link, icon = icon, logIndex = logIndex } end
+    if link then
+        local info = C_QuestLog.GetInfo(logIndex)
+        return { type = "item", value = link, icon = icon, logIndex = logIndex, questID = info and info.questID }
+    end
     return nil
 end
 
@@ -744,6 +756,8 @@ end
 
 -- the same content in a new place or size: fold, scroll, move, settings
 function ns.RequestRedraw() dirty = true end
+-- for the Questing module's quest item key: its quest changed, the key's name moves
+D.QuestsRequestUpdate = function() ns.RequestUpdate() end
 
 local updater = CreateFrame("Frame")
 local sinceTick, seconds = 0, 0

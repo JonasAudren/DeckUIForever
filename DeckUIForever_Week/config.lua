@@ -12,7 +12,7 @@ D.RegisterModule("Week", {
 
         f:Label("This week")
         f:Button("Open the week overview", function() ns.Toggle() end,
-            "Also /week, a key binding, or Shift-click on the minimap button.")
+            "Also /week, a key binding, or Shift-click on the minimap button. With the module Stats on, the overview opens as its tab \"This week\".")
         f:Checkbox("Button in the dock", function() return DeckUIForeverWeekDB end, "showButton",
             function() ns.UpdateButton() end,
             "A round button in DeckUIForever's dock that opens the overview. The dock itself is on the Screen page.")

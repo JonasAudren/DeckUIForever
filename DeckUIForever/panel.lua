@@ -68,12 +68,12 @@ D.PAGE_GROUPS = {
     { title = "Actions",   pages = { "Bars", "Pad", "Spec" } },
     { title = "World",     pages = { "Quests", "Questing", "Map", "MapWorld", "Nav" } },
     { title = "Inventory", pages = { "Bags", "Loot" } },
-    { title = "Info",      pages = { "Tooltip", "Week", "Chat" } },
+    { title = "Info",      pages = { "Tooltip", "Week", "Stats", "Chat" } },
 }
 -- the sidebar's name where the module's title is too short to say it
 D.PAGE_NAMES = {
     Orbs = "Unit frames", Spec = "Talent groups",
-    Nav = "Navigation", Map = "Maps", Week = "Week overview", Bars = "Action bars", Pad = "Controller bar",
+    Nav = "Navigation", Map = "Maps", Week = "Week overview", Stats = "Statistics", Bars = "Action bars", Pad = "Controller bar",
     FramePlayer = "Player", FrameTarget = "Target", FrameToT = "Target of target",
     BuffBar = "Buff bar", Enemies = "Enemies and bosses",
     MapWorld = "World map",
@@ -601,6 +601,7 @@ D.MODULE_DESCRIPTIONS = {
     Nav     = "A compass bar, the navigation target with distance and arrival time, and /way waypoints.",
     Week    = "The week at a glance for all your characters: lockouts, renown, dailies, reputation, weekly quests.",
     Combat  = "Small pieces for a fight: a swing timer, breath and fatigue timers, an alert when you lose control, and your threat on the target.",
+    Stats   = "Your character's statistics in one window: kills, quests, deaths, gold, fights, travel, PvP and professions, what you gained this session, a targeted player's numbers, and all your characters side by side.",
     Chat    = "The chat in DeckUIForever's look: short channel names, web addresses to copy, your keywords in gold with a sound, and buttons for prepared sentences on the Steam Deck.",
 }
 

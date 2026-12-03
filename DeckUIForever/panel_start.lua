@@ -23,6 +23,7 @@ D.MODULE_SHORT = {
     Nav      = "A compass, the distance to your goal and /way waypoints.",
     Week     = "Lockouts and weekly goals of all your characters.",
     Combat   = "Swing timer, breath timers, loss of control and threat.",
+    Stats    = "Kills, quests, deaths, gold and more - yours, a target's, all characters'.",
     Chat     = "A calmer chat with links to copy, keyword alerts and quick phrases.",
 }
 
@@ -31,7 +32,7 @@ local START_GROUPS = {
     { "Frames",           { "Orbs", "Combat" } },
     { "Action bars",      { "Bars", "Pad", "Spec" } },
     { "Quests and world", { "Quests", "Questing", "Map", "Nav" } },
-    { "Bags and info",    { "Bags", "Tooltip", "Week", "Chat" } },
+    { "Bags and info",    { "Bags", "Tooltip", "Week", "Stats", "Chat" } },
 }
 
 local function ToggleModule(key)

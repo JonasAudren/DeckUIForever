@@ -21,4 +21,5 @@ core.lua
 stance.lua
 pet.lua
 totem.lua
+consumables.lua
 config.lua

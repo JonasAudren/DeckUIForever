@@ -53,6 +53,7 @@ local MODULE_SKIP = {
     Questing = { ignoredNPCs = true },
     Week = { chars = true, weeklies = true, dailies = true, hidden = true, recorded = true },
     Nav = { waypoints = true },
+    Stats = { chars = true },
 }
 local NO_SKIP = {}
 

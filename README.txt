@@ -43,6 +43,11 @@ loaded.
   DeckUIForever Combat   a swing timer, breath and fatigue timers, an alert
                        when you lose control, your threat on the target
                                                (off until you switch it on)
+  DeckUIForever Stats    your character's statistics in one window: kills,
+                       quests, deaths, gold, fights, travel, PvP and
+                       professions, this session's gains, a targeted
+                       player's numbers and all your characters (/stats)
+                                               (off until you switch it on)
   DeckUIForever Chat     the chat in the same look, short channel names,
                        web addresses to copy, keyword alerts, and buttons
                        for prepared sentences on the Steam Deck

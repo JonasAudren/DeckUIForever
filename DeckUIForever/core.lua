@@ -227,12 +227,13 @@ D.MODULE_ADDONS = {
     Week  = "DeckUIForever_Week",
     Combat = "DeckUIForever_Combat",
     Chat   = "DeckUIForever_Chat",
+    Stats  = "DeckUIForever_Stats",
 }
-D.MODULE_ORDER = { "Orbs", "Bars", "Pad", "Spec", "Bags", "Quests", "Questing", "Map", "Tooltip", "Nav", "Week", "Combat", "Chat" }
+D.MODULE_ORDER = { "Orbs", "Bars", "Pad", "Spec", "Bags", "Quests", "Questing", "Map", "Tooltip", "Nav", "Week", "Stats", "Combat", "Chat" }
 -- Modules that start switched off, for new installs and for players who
 -- update into them alike. Replacing the bag window, the quest tracker or
 -- the maps is not something an update should do to anyone unasked.
-D.MODULE_OFF_BY_DEFAULT = { Pad = true, Bags = true, Quests = true, Questing = true, Map = true, Tooltip = true, Nav = true, Week = true, Combat = true, Chat = true }
+D.MODULE_OFF_BY_DEFAULT = { Pad = true, Bags = true, Quests = true, Questing = true, Map = true, Tooltip = true, Nav = true, Week = true, Combat = true, Chat = true, Stats = true }
 
 -- Forever is its own project, WOW_PROJECT_CAMELOT (18 in build 70707;
 -- Blizzard_ProjectConstants/Camelot). Asked by the named constant, never

@@ -64,12 +64,14 @@ D.RegisterModule("Bars", {
             if v then ns.ApplyTotemBar() end
             D.NeedReload("bars:totemBar", not v)
         end, "Shamans: Blizzard's totem bar keeps its place and gets the slot look. Switching it off needs a reload.")
+        f:Checkbox("Consumables", db, "consumables", ns.ApplyConsumables,
+            "A small row with the best food, drink, health potion, mana potion, healthstone and bandage in your bags - a click uses it. Mages get a button that conjures water at the highest rank. In combat the row keeps its items; it picks anew after the fight.")
     end,
 })
 
 -- the page's Move drags the bars and the leave-vehicle button
 D.PAGE_FRAMES.Bars = { "Bar 1", "Bar 2", "Bar 3", "Bar 4", "Bar 5", "Bar 6", "Bar 7", "Bar 8",
-                       "Stance bar", "Pet bar", "Leave vehicle" }
+                       "Stance bar", "Pet bar", "Consumables", "Leave vehicle" }
 D.PAGE_RESET.Bars = { db = "DeckUIForeverBarsDB" }
 
 -- /df bars adds our lines after the hub's layout report

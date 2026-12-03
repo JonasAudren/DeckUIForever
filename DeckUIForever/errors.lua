@@ -80,6 +80,14 @@ events:SetScript("OnEvent", function(self, event, addon, func)
         DeckUIForeverDB.errors = DeckUIForeverDB.errors or {}
         DeckUIForeverDB.errorSession = (DeckUIForeverDB.errorSession or 0) + 1
         D.errorSession = DeckUIForeverDB.errorSession
+        -- Errors raised before this point but after the saved variables came
+        -- (core.lua's ADDON_LOADED runs first and loads the modules) went
+        -- into the saved list with no session yet, and the pruning below threw
+        -- them away: the chat said "a Lua error was caught", /df errors showed
+        -- none (owner 2026-12-03). They belong to this session.
+        for _, e in ipairs(DeckUIForeverDB.errors) do
+            if e.session == nil then e.session = D.errorSession end
+        end
         -- only this session and the one before
         for i = #DeckUIForeverDB.errors, 1, -1 do
             if (DeckUIForeverDB.errors[i].session or 0) < D.errorSession - 1 then

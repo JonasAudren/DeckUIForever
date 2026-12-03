@@ -57,7 +57,7 @@ local PREFIXES = {
 local DEBUG_COMMANDS = {
     bars = "PrintBars", layout = "PrintLayout", ah = "PrintAuction", plates = "PlatesDebug",
     targetarrow = "TargetArrowDebug", softtarget = "PrintSoftTarget", rolls = "PrintLootRolls", totems = "PrintTotems",
-    cooldowns = "PrintCooldownManager", apis = "PrintApis", combat = "PrintCombat", chat = "PrintChat",
+    cooldowns = "PrintCooldownManager", apis = "PrintApis", combat = "PrintCombat", chat = "PrintChat", stats = "PrintStats",
     gamepad = "PrintGamepad",
 }
 

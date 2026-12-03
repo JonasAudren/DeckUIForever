@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: DeckUIForever Stats
+## Notes: DeckUIForever module: your character's statistics in one window - kills, quests, deaths, gold, combat, travel, PvP, professions, and every character side by side
+## Author: Gottlieb
+## Version: 1.6.2
+## IconTexture: Interface\AddOns\DeckUIForever\textures\face_a
+## X-Website: https://github.com/JonasAudren/DeckUIForever
+## X-Category: Miscellaneous
+## Dependencies: DeckUIForever
+## LoadOnDemand: 1
+## SavedVariables: DeckUIForeverStatsDB
+
+data.lua
+core.lua
+window.lua
+pages.lua
+week.lua
+config.lua
