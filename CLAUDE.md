@@ -1780,6 +1780,13 @@ hub's toc, made 2026-11-05); the secret and the variable in the GitHub repo are 
   raised while core.lua's ADDON_LOADED loads the modules (before errors.lua's own ADDON_LOADED) were saved with no
   session and pruned at once; they now get the current session. **Errors at a module's file load were invisible
   in `/df errors` before this fix.**
+- **Second round (same day; owner: food shows after the reading fix, "conjure food nicht ... Tränke, Flasks, Essen
+  etc einbinden")**: "Use:" is found anywhere in a line, an item without a Use line is not remembered (read again
+  next scan); `/df bars` lists every consumable with what was read. `SPELLS` = Conjure Water and Conjure Food
+  (`spellSlots`, `TopRank`). Buffs (`kinds.buff`): elixir/flask/scroll by `Enum.ItemConsumableSubclass` or by name,
+  a potion that restores nothing, food whose Use line says "well fed"; one slot each (`buffSlots`, eight at most,
+  by name, the best food not twice), option `consumablesBuffs` (on). Three groups with a wider gap: best, spells,
+  buffs. Seen working in game the same day (owner: "funktioniert").
 - **Open, only the game answers**: Forever's exact tooltip wording (healthstone "life"?), whether mana gems should
   count as mana potions, the default place (bottom centre, 260 right of the middle, 130 up).
 

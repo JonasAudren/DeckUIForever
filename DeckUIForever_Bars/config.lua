@@ -65,7 +65,9 @@ D.RegisterModule("Bars", {
             D.NeedReload("bars:totemBar", not v)
         end, "Shamans: Blizzard's totem bar keeps its place and gets the slot look. Switching it off needs a reload.")
         f:Checkbox("Consumables", db, "consumables", ns.ApplyConsumables,
-            "A small row with the best food, drink, health potion, mana potion, healthstone and bandage in your bags - a click uses it. Mages get a button that conjures water at the highest rank. In combat the row keeps its items; it picks anew after the fight.")
+            "A small row with the best food, drink, health potion, mana potion, healthstone and bandage in your bags - a click uses it. Mages get buttons that conjure water and food at the highest rank. In combat the row keeps its items; it picks anew after the fight.")
+        f:Checkbox("Consumables: buffs too", db, "consumablesBuffs", ns.ApplyConsumables,
+            "After the best of each kind, one slot each for your elixirs, flasks, other potions, scrolls and food that makes you well fed (eight at most).")
     end,
 })
 

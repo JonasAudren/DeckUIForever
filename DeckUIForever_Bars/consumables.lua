@@ -38,7 +38,13 @@ local KINDS = {
     { key = "stone",   title = "Healthstone" },
     { key = "bandage", title = "Bandage" },
 }
-local WATER = "Conjure Water"
+-- the mage's conjuring spells, each at the highest rank known (owner
+-- 2026-12-03: "conjure food nicht" - the first build had water only)
+local SPELLS = { "Conjure Water", "Conjure Food" }
+-- elixirs, flasks, other potions, buff food and scrolls: one slot per
+-- item, as each buffs something else (owner the same day: "Tränke,
+-- Flasks, Essen etc einbinden"); option consumablesBuffs
+local MAX_BUFFS = 8
 
 local row = CreateFrame("Frame", "DeckUIForeverConsumables", UIParent)
 row:SetSize(SIZE, SIZE)
@@ -78,14 +84,32 @@ for i, kind in ipairs(KINDS) do
     slots[i] = b
 end
 
-local water = NewSlot("DeckUIForeverConjureWater")
-water:SetAttribute("type", "spell")
-water:HookScript("OnEnter", function(self)
-    if not self.spellID then return end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetSpellByID(self.spellID)
-    GameTooltip:Show()
-end)
+local spellSlots = {}
+for i, name in ipairs(SPELLS) do
+    local b = NewSlot(i == 1 and "DeckUIForeverConjureWater" or ("DeckUIForeverConjure" .. i))
+    b:SetAttribute("type", "spell")
+    b.spellName = name
+    b:HookScript("OnEnter", function(self)
+        if not self.spellID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetSpellByID(self.spellID)
+        GameTooltip:Show()
+    end)
+    spellSlots[i] = b
+end
+
+local buffSlots = {}
+for i = 1, MAX_BUFFS do
+    local b = NewSlot("DeckUIForeverConsumableBuff" .. i)
+    b:SetAttribute("type", "item")
+    b:HookScript("OnEnter", function(self)
+        if not self.itemID then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    buffSlots[i] = b
+end
 
 -------------------------------------------------------------------
 -- What an item is: read from its tooltip, once per item ID
@@ -103,7 +127,7 @@ end
 local function Read(bag, slot, itemID)
     if known[itemID] then return known[itemID] end
     if not (C_TooltipInfo and C_TooltipInfo.GetBagItem) then return nil end
-    local classID = select(6, C_Item.GetItemInfoInstant(itemID))
+    local classID, subClassID = select(6, C_Item.GetItemInfoInstant(itemID))
     if classID ~= (Enum.ItemClass and Enum.ItemClass.Consumable or 0) then
         known[itemID] = {}
         return known[itemID]
@@ -137,6 +161,19 @@ local function Read(bag, slot, itemID)
         end
     end
     kinds.conjured = name:find("^Conjured") ~= nil
+    -- a buff: an elixir, a flask, a scroll, a potion that restores nothing,
+    -- food that makes you well fed (by subclass where the game sets it, else by name)
+    local sub = Enum.ItemConsumableSubclass or {}
+    local restored = kinds.potion or kinds.mana or kinds.stone or kinds.bandage
+    if sawUse and not restored then
+        if (sub.Elixir and subClassID == sub.Elixir) or (sub.Flask and subClassID == sub.Flask)
+            or (sub.Scroll and subClassID == sub.Scroll)
+            or name:find("Elixir") or name:find("Flask") or name:find("^Scroll of")
+            or ((sub.Potion and subClassID == sub.Potion or name:find("Potion")) and not (kinds.food or kinds.drink)) then
+            kinds.buff = true
+        end
+    end
+    if kinds.useText and kinds.useText:lower():find("well fed") then kinds.buff = true end
     -- no "Use:" line: the item or its spell text may not be loaded yet - not
     -- remembered, read again at the next scan (missing while the item is unknown)
     if not sawUse then
@@ -152,6 +189,7 @@ end
 -------------------------------------------------------------------
 local LAST_BAG = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 local best = {}       -- kind key -> itemID
+local buffs = {}      -- item IDs of the buffs in the bags, by name
 local missing = false -- an item's tooltip was not ready
 
 local function Better(a, b, kind)
@@ -164,6 +202,7 @@ end
 
 local function Scan()
     wipe(best)
+    wipe(buffs)
     missing = false
     local level = UnitLevel("player")
     local pick, seen = {}, {}
@@ -180,6 +219,7 @@ local function Scan()
                     local minLevel = select(5, C_Item.GetItemInfo(id))
                     if not minLevel or minLevel <= level then
                         local count = C_Item.GetItemCount(id) or 0
+                        if kinds.buff then buffs[#buffs + 1] = id end
                         for _, kind in ipairs(KINDS) do
                             local value = kinds[kind.key]
                             if value then
@@ -193,10 +233,17 @@ local function Scan()
         end
     end
     for key, cand in pairs(pick) do best[key] = cand.id end
+    -- a buff food that is also the best food stands once, in its kind's slot
+    for i = #buffs, 1, -1 do
+        for _, id in pairs(best) do
+            if buffs[i] == id then table.remove(buffs, i) break end
+        end
+    end
+    table.sort(buffs, function(a, b) return (C_Item.GetItemNameByID(a) or "") < (C_Item.GetItemNameByID(b) or "") end)
 end
 
--- Conjure Water at the highest rank in the spell book
-local function WaterSpell()
+-- a conjuring spell at the highest rank in the spell book (mages only)
+local function TopRank(spellName)
     local _, class = UnitClass("player")
     if class ~= "MAGE" then return nil end
     if not (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) then return nil end
@@ -206,7 +253,7 @@ local function WaterSpell()
         local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
         for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
             local item = C_SpellBook.GetSpellBookItemInfo(i, bank)
-            if item and item.name == WATER and item.spellID and not item.isPassive then
+            if item and item.name == spellName and item.spellID and not item.isPassive then
                 local sub = C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(item.spellID)
                 local rank = tonumber(type(sub) == "string" and sub:match("%d+") or nil) or 0
                 if not found or rank >= foundRank then found, foundRank = item.spellID, rank end
@@ -219,19 +266,24 @@ end
 -------------------------------------------------------------------
 -- Drawing: counts and cooldowns, in a fight too
 -------------------------------------------------------------------
-local function Paint()
-    for _, b in ipairs(slots) do
-        if b:IsShown() and b.itemID then
-            local count = C_Item.GetItemCount(b.itemID) or 0
-            b.count:SetText(count > 1 and count or "")
-            b.icon:SetDesaturated(count == 0)
-            local start, duration, enable = C_Container.GetItemCooldown(b.itemID)
-            if start and duration then CooldownFrame_Set(b.cooldown, start, duration, enable) end
-        end
+local function PaintItem(b)
+    if b:IsShown() and b.itemID then
+        local count = C_Item.GetItemCount(b.itemID) or 0
+        b.count:SetText(count > 1 and count or "")
+        b.icon:SetDesaturated(count == 0)
+        local start, duration, enable = C_Container.GetItemCooldown(b.itemID)
+        if start and duration then CooldownFrame_Set(b.cooldown, start, duration, enable) end
     end
-    if water:IsShown() and water.spellID then
-        local cd = C_Spell.GetSpellCooldown and C_Spell.GetSpellCooldown(water.spellID)
-        if cd then CooldownFrame_Set(water.cooldown, cd.startTime, cd.duration, cd.isEnabled) end
+end
+
+local function Paint()
+    for _, b in ipairs(slots) do PaintItem(b) end
+    for _, b in ipairs(buffSlots) do PaintItem(b) end
+    for _, b in ipairs(spellSlots) do
+        if b:IsShown() and b.spellID then
+            local cd = C_Spell.GetSpellCooldown and C_Spell.GetSpellCooldown(b.spellID)
+            if cd then CooldownFrame_Set(b.cooldown, cd.startTime, cd.duration, cd.isEnabled) end
+        end
     end
 end
 
@@ -247,13 +299,18 @@ function ns.ApplyConsumables()
     end
     pending = false
     local on = DeckUIForeverBarsDB.consumables
-    if on then Scan() else wipe(best) end
-    local n = 0
-    local function Place(b)
+    if on then Scan() else wipe(best); wipe(buffs) end
+    -- three groups - the best of each kind, the conjuring spells, the
+    -- buffs - with a wider gap between them
+    local n, x, group = 0, 0, nil
+    local function Place(b, g)
+        if group and g ~= group then x = x + 3 * GAP end
+        group = g
         b:ClearAllPoints()
-        b:SetPoint("LEFT", row, "LEFT", n * (SIZE + GAP), 0)
+        b:SetPoint("LEFT", row, "LEFT", x, 0)
         b:Show()
         n = n + 1
+        x = x + SIZE + GAP
     end
     for _, b in ipairs(slots) do
         local id = best[b.kind.key]
@@ -261,22 +318,37 @@ function ns.ApplyConsumables()
         b:SetAttribute("item", id and ("item:" .. id) or nil)
         if id then
             b.icon:SetTexture(C_Item.GetItemIconByID(id))
-            Place(b)
+            Place(b, "best")
         else
             b:Hide()
         end
     end
-    local spell = on and WaterSpell()
-    water.spellID = spell
-    water:SetAttribute("spell", spell)
-    if spell then
-        water.icon:SetTexture(C_Spell.GetSpellTexture(spell))
-        water.count:SetText("")
-        Place(water)
-    else
-        water:Hide()
+    local _, class = UnitClass("player")
+    for _, b in ipairs(spellSlots) do
+        local spell = on and class == "MAGE" and TopRank(b.spellName) or nil
+        b.spellID = spell
+        b:SetAttribute("spell", spell)
+        if spell then
+            b.icon:SetTexture(C_Spell.GetSpellTexture(spell))
+            b.count:SetText("")
+            Place(b, "spells")
+        else
+            b:Hide()
+        end
     end
-    row:SetWidth(math.max(1, n * (SIZE + GAP) - GAP))
+    local withBuffs = on and DeckUIForeverBarsDB.consumablesBuffs ~= false
+    for i, b in ipairs(buffSlots) do
+        local id = withBuffs and buffs[i] or nil
+        b.itemID = id
+        b:SetAttribute("item", id and ("item:" .. id) or nil)
+        if id then
+            b.icon:SetTexture(C_Item.GetItemIconByID(id))
+            Place(b, "buffs")
+        else
+            b:Hide()
+        end
+    end
+    row:SetWidth(math.max(1, x - GAP))
     row:SetScale(ns.DeviceDB().barScale or 1)
     row:SetAlpha(DeckUIForeverBarsDB.barAlpha or 1)
     RegisterStateDriver(row, "visibility",
@@ -314,6 +386,7 @@ end)
 
 function ns.InitConsumables()
     if DeckUIForeverBarsDB.consumables == nil then DeckUIForeverBarsDB.consumables = false end
+    if DeckUIForeverBarsDB.consumablesBuffs == nil then DeckUIForeverBarsDB.consumablesBuffs = true end
     for _, e in ipairs({ "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "SPELLS_CHANGED",
                          "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
                          "GET_ITEM_INFO_RECEIVED" }) do
@@ -333,7 +406,12 @@ function ns.PrintConsumables()
     end
     print(("  consumables: option %s, %s, water %s, waiting for item data %s, pending %s"):format(
         tostring(DeckUIForeverBarsDB.consumables), table.concat(parts, ", "),
-        tostring(water.spellID), tostring(missing), tostring(pending)))
+        tostring(spellSlots[1].spellID) .. ", food " .. tostring(spellSlots[2].spellID), tostring(missing), tostring(pending)))
+    local names = {}
+    for _, id in ipairs(buffs) do names[#names + 1] = C_Item.GetItemNameByID(id) or tostring(id) end
+    print(("  consumables buffs (%s, %d shown at most): %s"):format(
+        DeckUIForeverBarsDB.consumablesBuffs ~= false and "on" or "off", MAX_BUFFS,
+        #names > 0 and table.concat(names, ", ") or "none"))
     -- every consumable in the bags and what was read from it
     local seen, level = {}, UnitLevel("player")
     for bag = 0, LAST_BAG do
@@ -347,6 +425,7 @@ function ns.PrintConsumables()
                 for _, kind in ipairs(KINDS) do
                     if kinds and kinds[kind.key] then got[#got + 1] = kind.key .. " " .. kinds[kind.key] end
                 end
+                if kinds and kinds.buff then got[#got + 1] = "buff" end
                 local minLevel = select(5, C_Item.GetItemInfo(id))
                 print(("    %s (%d): %s; level %s%s; %s"):format(C_Item.GetItemNameByID(id) or "?", id,
                     kinds and (#got > 0 and table.concat(got, ", ") or "none of ours") or "not read yet",

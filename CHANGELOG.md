@@ -15,8 +15,10 @@
   that tab; with Stats off the week keeps its own window.
 - Bars: a consumables row (Bars page, off). It shows the best food,
   drink, health potion, mana potion, healthstone and bandage in your
-  bags, with count and cooldown; a click uses it. Mages get a button
-  that conjures water at their highest rank.
+  bags, with count and cooldown; a click uses it. Mages get buttons
+  that conjure water and food at their highest rank. After them one
+  slot each for your elixirs, flasks, other potions, scrolls and food
+  that makes you well fed ("Consumables: buffs too", on).
 - Questing: the quest item button is gone; the quest items stand in the
   quest tracker only, and the one your "Quest item: use it" key uses
   shows the key's name. The key works as before.
