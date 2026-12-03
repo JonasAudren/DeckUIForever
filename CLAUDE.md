@@ -1760,6 +1760,11 @@ hub's toc, made 2026-11-05); the secret and the variable in the GitHub repo are 
    3c02599, Release workflow run 46841742367, CurseForge file id 9964557). Seen in game before by the owner: every
    step ("Getestet, alles passt" after each) and the invite button. Release comment at
    dist/release-comment-1.6.2.md.
+   **Released**: v1.7.0 on 2026-12-03 at the owner's word ("als 1.7.0 veröffentlichen"): the Stats module with
+   the "This week" tab, the consumables row (best of each kind, Conjure Water/Food, buff slots), quest items in
+   the tracker only, the /df errors load-time fix; click-to-target on the enemy list was tried and removed before
+   (commit 0799899, Release workflow run 47159344019, CurseForge file id 10014579). Seen in game before by the
+   owner: all of it. Release comment at dist/release-comment-1.7.0.md.
 
 ## Consumables row (2026-12-03, owner: "ein kleines Consumable-Fenster ... immer das beste Consumable einer Art ... als Mage ein extra Knopf zum Wasser herzaubern"; for 1.7.0, untested in game)
 
